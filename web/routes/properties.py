@@ -56,6 +56,30 @@ def _owner_shares(
     return shares, total, sorted(ccy for ccy, rate in rates.items() if rate is None)
 
 
+def _property_today(props: List[Property], owner: str,
+                    base_ccy: str) -> Dict[str, Optional[Decimal]]:
+    """Value, price paid and mortgages of the shown properties, or of one owner's shares.
+
+    Properties without an exchange rate are left out, as they are from the totals.
+    The mortgage is None when no shown property has one entered.
+    """
+    rates = {ccy: fetch_fx_rate(ccy, base_ccy) for ccy in {p.currency for p in props}}
+    value = bought = mortgage = Decimal("0")
+    has_mortgage = False
+    for prop in props:
+        rate = rates[prop.currency]
+        if rate is None:
+            continue
+        if owner != "Everyone":
+            rate /= len(prop.owners)
+        value += prop.current_value * rate
+        bought += prop.purchase_price * rate
+        if prop.mortgage is not None:
+            has_mortgage = True
+            mortgage += prop.mortgage * rate
+    return {"value": value, "bought": bought, "mortgage": mortgage if has_mortgage else None}
+
+
 @properties_bp.route("/properties")
 def index() -> str:
     """List all properties with optional owner filter."""
@@ -83,6 +107,7 @@ def index() -> str:
         household=household,
         total=total,
         missing_rates=missing_rates,
+        today=_property_today(props, selected_owner, base_ccy),
     )
 
 

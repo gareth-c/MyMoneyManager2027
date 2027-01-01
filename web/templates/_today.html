@@ -1,0 +1,22 @@
+{# The summary at the top of a page: one big figure, a note, and bars drawn to one scale. #}
+
+{% macro signed(sym, amount) %}<span class="{{ 'gain' if amount >= 0 else 'loss' }}">{{ '+' if amount >= 0 else '−' }}{{ sym }}{{ '{:,.0f}'.format(amount|abs) }}</span>{% endmacro %}
+
+{% macro percent(part, whole) %}{% if whole %} (<span class="{{ 'gain' if part >= 0 else 'loss' }}">{{ '+' if part >= 0 else '−' }}{{ '{:.1f}'.format((part / whole * 100)|abs) }}%</span>){% endif %}{% endmacro %}
+
+{# rows: (label, total, [(amount, colour class), ...]); the caller supplies the note #}
+{% macro box(label, sym, value, rows) %}
+{% set scale = rows|map(attribute='1')|max %}
+<section class="dash-card">
+  <div class="figure-label">{{ label }}</div>
+  <div class="hero-value">{{ sym }}{{ '{:,.0f}'.format(value) }}</div>
+  <div class="figure-note">{{ caller() }}</div>
+  {% if scale > 0 %}
+  <div class="compare compare-figures" aria-hidden="true">
+    {% for name, total, parts in rows %}
+    <span>{{ name }}</span><i class="stacked">{% for amount, colour in parts %}<b class="{{ colour }}" style="width:{{ (amount / scale * 100)|round(1) }}%"></b>{% endfor %}</i><span>{{ sym }}{{ '{:,.0f}'.format(total) }}</span>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+{% endmacro %}

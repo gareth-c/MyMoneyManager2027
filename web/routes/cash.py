@@ -72,8 +72,6 @@ def _cash_today(owner_totals: Dict[str, Dict[str, Decimal]]) -> Dict[str, Decima
         "after_tax": interest * (1 - Decimal(str(get_dirt_tax_percentage())) / 100),
         "in_a_year": in_a_year,
         "rate": interest / balance * 100 if balance else Decimal("0"),
-        # Share of the longer bar taken by what is already held
-        "held_share": balance / in_a_year * 100 if in_a_year else Decimal("0"),
     }
 
 

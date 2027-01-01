@@ -1,6 +1,6 @@
 """Flask Blueprint for Future RSU grant management."""
 
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Dict, List, Mapping, Optional, Tuple
 
@@ -68,6 +68,27 @@ def _vesting_progress(rsus: List[FutureRSU], today: date) -> Dict[str, int]:
         ratio = elapsed / length if length > 0 else 1
         progress[rsu.id] = round(min(max(ratio, 0), 1) * 100)
     return progress
+
+
+def _unvested_today(grouped: Dict[str, List[Tuple[int, FutureRSU]]],
+                    values: Dict[int, Tuple[Optional[Decimal], Optional[Decimal]]],
+                    today: date) -> Dict[str, Decimal]:
+    """Worth of the shown grants today and when granted, and what vests within a year.
+
+    Grants without a price are left out of the amounts and counted in "unpriced".
+    """
+    totals = {"value": Decimal("0"), "at_grant": Decimal("0"), "soon": Decimal("0"),
+              "unpriced": 0}
+    for idx, rsu in (row for rows in grouped.values() for row in rows):
+        value, gain = values[idx]
+        if value is None:
+            totals["unpriced"] += 1
+            continue
+        totals["value"] += value
+        totals["at_grant"] += value - gain
+        if today <= rsu.vesting_date <= today + timedelta(days=365):
+            totals["soon"] += value
+    return totals
 
 
 def _get_latest_price(symbol: str) -> Optional[Decimal]:
@@ -196,6 +217,7 @@ def index() -> str:
         total_rsus=len(rsus),
         base_ccy=get_base_currency(),
         vesting_progress=_vesting_progress(rsus, date.today()),
+        today=_unvested_today(grouped, rsu_values, date.today()),
         selected_owner=selected_owner,
     )
 

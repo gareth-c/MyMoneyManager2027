@@ -2,6 +2,7 @@
 {% block title %}Future RSUs — MyMoneyManager{% endblock %}
 {% block content %}
 {% import "_ledger.html" as ledger %}
+{% import "_today.html" as summary %}
 <div class="page-header">
   <div>
     <h1 class="page-title">Future RSUs</h1>
@@ -23,6 +24,17 @@
     {% if value is not none %}{% set ns.household = ns.household + value %}{% set ns.gain = ns.gain + pl %}{% endif %}
   {% endfor %}
 {% endfor %}
+
+{% if today.value > 0 or today.at_grant > 0 %}
+{% set gain = today.value - today.at_grant %}
+{% call summary.box('Unvested today', sym, today.value, [
+     ('At grant', today.at_grant, [(today.at_grant, '')]),
+     ('Today', today.value, [(today.at_grant, ''), (gain, 'up')] if gain >= 0 else [(today.value, 'down')])]) %}
+  {{ summary.signed(sym, gain) }} since grant{{ summary.percent(gain, today.at_grant) }}
+  · {{ sym }}{{ '{:,.0f}'.format(today.soon) }} vests in the next 12 months · before tax
+  {% if today.unpriced %}· {{ today.unpriced }} grant{{ 's' if today.unpriced != 1 }} without a price left out{% endif %}
+{% endcall %}
+{% endif %}
 
 <div class="vest">
   <h2>Vesting timeline</h2>

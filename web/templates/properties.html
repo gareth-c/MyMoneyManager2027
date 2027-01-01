@@ -2,6 +2,7 @@
 {% block title %}Properties — MyMoneyManager{% endblock %}
 {% block content %}
 {% import "_ledger.html" as ledger %}
+{% import "_today.html" as summary %}
 <div class="page-header">
   <div>
     <h1 class="page-title">Properties</h1>
@@ -20,6 +21,16 @@
 
 {% if properties %}
 {% set sym = base_ccy|currency_symbol %}
+{% if today.value > 0 or today.bought > 0 %}
+{% set gain = today.value - today.bought %}
+{% call summary.box('Property today', sym, today.value, [
+     ('Bought', today.bought, [(today.bought, '')]),
+     ('Today', today.value, [(today.bought, ''), (gain, 'up')] if gain >= 0 else [(today.value, 'down')])]) %}
+  {{ summary.signed(sym, gain) }} since purchase{{ summary.percent(gain, today.bought) }}
+  {% if today.mortgage is not none %}· {{ sym }}{{ '{:,.0f}'.format(today.value - today.mortgage) }} after mortgages{% endif %}
+{% endcall %}
+{% endif %}
+
 <div class="owner-shares">
   {% for owner in owner_order if owner in owner_shares %}
   <div>

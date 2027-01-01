@@ -1,0 +1,108 @@
+{# Side panel that edits a list row without leaving the page.
+   It loads the normal add/edit page, shows its form, and posts to the same route. #}
+<dialog id="panel" class="panel" aria-labelledby="panel-title">
+  <div class="panel-head">
+    <h2 id="panel-title"></h2>
+    <button type="button" class="btn btn-secondary btn-sm" data-close>Close</button>
+  </div>
+  <div id="panel-messages" aria-live="polite"></div>
+  <div id="panel-body"></div>
+</dialog>
+
+<script>
+(function () {
+  const panel = document.getElementById('panel');
+  const title = document.getElementById('panel-title');
+  const body = document.getElementById('panel-body');
+  const messages = document.getElementById('panel-messages');
+
+  async function load(url, options) {
+    const response = await fetch(url, options);
+    if (!response.ok) throw new Error(response.status);
+    const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+    return { page: page, redirected: response.redirected, url: response.url };
+  }
+
+  function copyInto(target, nodes) {
+    target.replaceChildren(...Array.from(nodes, node => document.importNode(node, true)));
+  }
+
+  // The cash form calls this; scripts inside a loaded form do not run.
+  window.toggleMaturityDate = function () {
+    const type = document.getElementById('account_type');
+    const group = document.getElementById('maturity_date_group');
+    const input = document.getElementById('maturity_date');
+    if (!type || !group || !input) return;
+    const isDeposit = type.value === 'Deposit';
+    group.style.display = isDeposit ? 'block' : 'none';
+    input.required = isDeposit;
+    if (!isDeposit) input.value = '';
+  };
+
+  async function openPanel(url) {
+    try {
+      const result = await load(url);
+      const form = result.page.querySelector('.form-wrap');
+      if (result.redirected || !form) throw new Error('no form');
+      title.textContent = result.page.querySelector('.page-title').textContent;
+      messages.replaceChildren();
+      copyInto(body, [form]);
+      body.querySelectorAll('form:not([action])').forEach(f => f.setAttribute('action', url));
+      window.toggleMaturityDate();
+      panel.showModal();
+    } catch (error) {
+      window.location.href = url;  // fall back to the full page
+    }
+  }
+
+  async function save(form) {
+    const buttons = panel.querySelectorAll('button[type=submit]');
+    buttons.forEach(b => { b.disabled = true; });
+    try {
+      const result = await load(form.getAttribute('action'), { method: 'POST', body: new FormData(form) });
+      const flashes = result.page.querySelectorAll('.container > .flash');
+      if (!result.redirected) {          // the form was rejected: keep what was typed
+        copyInto(messages, flashes);
+        panel.scrollTop = 0;
+        return;
+      }
+      if (new URL(result.url).pathname === '/login') {
+        window.location.href = result.url;
+        return;
+      }
+      const fresh = await load(window.location.href);
+      const list = document.getElementById('list');
+      copyInto(list, fresh.page.getElementById('list').childNodes);
+      list.prepend(...Array.from(flashes, node => document.importNode(node, true)));
+      panel.close();
+    } catch (error) {
+      const note = document.createElement('div');
+      note.className = 'flash flash-error';
+      note.textContent = 'That did not save. Check your connection and try again.';
+      messages.replaceChildren(note);
+    } finally {
+      buttons.forEach(b => { b.disabled = false; });
+    }
+  }
+
+  document.addEventListener('click', function (event) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+    const link = event.target.closest('a[data-panel]');
+    if (link) {
+      event.preventDefault();
+      openPanel(link.href);
+      return;
+    }
+    // Close button, the form's Cancel link, or a click on the dimmed backdrop.
+    if (event.target.closest('#panel [data-close], #panel a.btn-secondary') || event.target === panel) {
+      event.preventDefault();
+      panel.close();
+    }
+  });
+
+  panel.addEventListener('submit', function (event) {
+    event.preventDefault();
+    save(event.target);
+  });
+})();
+</script>

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Partner Estate Report — MyMoneyManager{% endblock %}
+{% block content %}
+
+{% import "_report.html" as report %}
+
+{% call report.header('Partner estate report', 'A plain summary of what is held and where, for your partner or next of kin') %}
+<form method="POST" action="/reports/partner-estate-report/generate">
+  {{ csrf_field() }}
+  <button type="submit" class="btn btn-primary">Generate new report</button>
+</form>
+{% endcall %}
+
+<details class="more">
+  <summary>About saved reports</summary>
+  <p>Each report is a standalone HTML file. For a PDF, open it and use your browser’s print dialog.
+  Keep copies somewhere safe, such as a password manager or an encrypted drive.</p>
+</details>
+
+{% if reports %}
+{% call report.card('Saved reports') %}
+  <table class="flat">
+    <thead><tr><th>Generated</th><th class="hide-sm">File</th><th class="r hide-sm">Size</th><th class="r">Actions</th></tr></thead>
+    <tbody>
+      {% for r in reports %}
+      <tr>
+        <td>{{ r.display_date }}</td>
+        <td class="hide-sm cell-note">{{ r.filename }}</td>
+        <td class="r hide-sm">{{ r.size_kb }} KB</td>
+        <td class="r">
+          <div class="actions" style="justify-content:flex-end">
+            <a href="/reports/partner-estate-report/view/{{ r.filename }}" target="_blank" class="btn btn-secondary btn-sm"
+               aria-label="View report from {{ r.display_date }}">View</a>
+            <form method="POST" action="/reports/partner-estate-report/delete/{{ r.filename }}"
+                  onsubmit="return confirm('Delete this report? This cannot be undone.');">
+              {{ csrf_field() }}
+              <button type="submit" class="btn btn-danger btn-sm" aria-label="Delete report from {{ r.display_date }}">Delete</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endcall %}
+{% else %}
+<p class="na">No reports yet.</p>
+{% endif %}
+{% endblock %}

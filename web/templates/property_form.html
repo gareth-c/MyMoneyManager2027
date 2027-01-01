@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — MyMoneyManager{% endblock %}
+{% block content %}
+{% import "_optional.html" as optional %}
+<div class="page-header">
+  <div>
+    <div class="page-title">{{ title }}</div>
+    <div class="page-sub">Property you own</div>
+  </div>
+  <a href="{{ url_for('properties.index') }}" class="btn btn-secondary">← Back to Properties</a>
+</div>
+
+<div class="form-wrap">
+  <form method="post" action="{{ action }}">
+    {{ csrf_field() }}
+
+    <div class="form-group">
+      <label class="form-label" for="property_name">Property name</label>
+      <input class="form-control" id="property_name" name="property_name" type="text"
+             placeholder="e.g. 169 Stepaside Park"
+             value="{{ form.get('property_name', '') }}" required>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="purchase_date">Purchase date</label>
+        <input class="form-control" id="purchase_date" name="purchase_date" type="date"
+               value="{{ form.get('purchase_date', '') }}" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="currency">Currency</label>
+        <select class="form-control" id="currency" name="currency" required>
+          {% for ccy in currencies %}
+            <option value="{{ ccy }}" {{ 'selected' if form.get('currency') == ccy }}>{{ ccy }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="purchase_price">Purchase price</label>
+        <input class="form-control" id="purchase_price" name="purchase_price" type="number"
+               step="0.01" min="0" placeholder="0.00"
+               value="{{ form.get('purchase_price', '') }}" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="current_value">Current value</label>
+        <input class="form-control" id="current_value" name="current_value" type="number"
+               step="0.01" min="0" placeholder="0.00"
+               value="{{ form.get('current_value', '') }}" required>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Owners</label>
+      <div class="checkbox-group">
+        {% for owner in all_owners %}
+        <label class="checkbox-item">
+          <input type="checkbox" name="owners" value="{{ owner }}"
+                 {{ 'checked' if owner in form.get('owners', []) }}>
+          {{ owner }}
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+
+    {{ optional.inputs(optional_specs.property, form) }}
+    <div class="form-actions" style="display: flex; justify-content: space-between; align-items: center;">
+      <div style="display: flex; gap: 12px;">
+        <button type="submit" class="btn btn-primary">Save property</button>
+        <a href="{{ url_for('properties.index') }}" class="btn btn-secondary">Cancel</a>
+      </div>
+      {% if prop is defined and prop is not none %}
+      <button type="submit" form="delete-property" class="btn btn-danger" onclick="return confirm('Delete this property?')">Delete</button>
+      {% endif %}
+    </div>
+  </form>
+  {% if prop is defined and prop is not none %}
+  <form id="delete-property" method="post" action="{{ url_for('properties.delete', property_id=prop.id) }}" style="display:none;">
+    {{ csrf_field() }}
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

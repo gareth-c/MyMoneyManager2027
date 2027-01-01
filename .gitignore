@@ -1,0 +1,82 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Project-specific
+# Data files (contain personal financial information)
+data/assets.csv
+data/cash.csv
+data/properties.csv
+data/pensions.csv
+data/future-rsus.csv
+data/granted-rsus.csv
+data/users.csv
+# Cache files
+data/cache/price_cache.json
+data/cache/price_cache_daily.json
+data/cache/price_cache_daily.json.corrupted
+data/cache/net_worth.json
+# Logs and reports
+data/logs/scheduler_log.json
+data/backups/
+reports/
+reports/*.html
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Config (with secrets)
+config/config.yaml
+
+# Code review (local reference, not in git)
+code-review/
+
+# OS
+.DS_Store
+Thumbs.db
+docs/ARCHITECTURE.md
+
+# Runtime data belongs to the machine running the app, never to the repository
+data/*
+!data/.gitkeep
+!data/cache/
+data/cache/*
+!data/cache/.gitkeep
+
+# Local overrides and Claude Code settings
+docker-compose.override.yml
+.claude/
+
+# Left behind only if a config save is interrupted; holds the password hash
+config/*.tmp

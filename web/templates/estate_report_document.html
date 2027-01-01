@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Financial Summary — {{ generated_at.strftime('%d %B %Y') }}</title>
+  <style>
+    :root {
+      --primary: #10b981; --primary-dark: #059669;
+      --bg: #f9fafb; --white: #fff;
+      --text: #1f2937; --muted: #6b7280; --border: #e5e7eb;
+      --gain: #16a34a; --gain-bg: #f0fdf4;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 16px rgba(0,0,0,.05);
+      --shadow-md: 0 4px 8px rgba(0,0,0,.10), 0 10px 24px rgba(0,0,0,.08);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    /* ── Page wrapper ── */
+    .page {
+      max-width: 900px;
+      margin: 32px auto 48px;
+    }
+
+    /* ── Cover header ── */
+    .cover {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      border-radius: var(--radius) var(--radius) 0 0;
+      color: #fff;
+      padding: 40px 48px 36px;
+    }
+    .cover-eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: #a7f3d0;
+      margin-bottom: 10px;
+    }
+    .cover-title {
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -0.8px;
+      margin-bottom: 4px;
+    }
+    .cover-sub {
+      font-size: 14px;
+      color: #a7f3d0;
+      margin-bottom: 28px;
+    }
+    .cover-meta {
+      display: flex;
+      gap: 32px;
+      flex-wrap: wrap;
+      border-top: 1px solid rgba(255,255,255,.2);
+      padding-top: 20px;
+    }
+    .cover-meta-item .label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      color: #a7f3d0;
+      margin-bottom: 3px;
+    }
+    .cover-meta-item .value {
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    /* ── Intro card ── */
+    .intro-card {
+      background: var(--gain-bg);
+      border-left: 4px solid var(--primary);
+      border-radius: 0;
+      padding: 18px 48px;
+      font-size: 13.5px;
+      color: #374151;
+      line-height: 1.75;
+    }
+
+    /* ── Summary card ── */
+    .summary-card {
+      background: var(--white);
+      border-radius: 0;
+      box-shadow: none;
+      border-bottom: 2px solid var(--border);
+      padding: 28px 48px;
+    }
+    .card-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+    .summary-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .summary-table thead th {
+      background: var(--primary);
+      color: #fff;
+      padding: 10px 14px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .4px;
+      text-align: left;
+    }
+    .summary-table thead th:first-child { border-radius: 8px 0 0 0; }
+    .summary-table thead th:last-child  { border-radius: 0 8px 0 0; text-align: right; }
+    .summary-table td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13.5px;
+    }
+    .summary-table td:last-child { text-align: right; font-weight: 600; }
+    .summary-table tr:last-child td { border-bottom: none; }
+    .summary-table tr:hover td { background: #f8fafc; }
+    .summary-table tr.total-row td {
+      background: var(--gain-bg);
+      font-weight: 800;
+      font-size: 15px;
+      color: var(--gain);
+      border-top: 2px solid var(--primary);
+      border-bottom: none;
+    }
+    .dot {
+      display: inline-block;
+      width: 9px; height: 9px;
+      border-radius: 50%;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+    .dot-cash { background: #0891b2; }
+    .dot-inv  { background: #16a34a; }
+    .dot-prop { background: #b45309; }
+    .dot-pen  { background: #7c3aed; }
+    .dot-rsu  { background: #db2777; }
+
+    /* ── Sections ── */
+    section {
+      background: var(--white);
+      border-radius: 0;
+      padding: 32px 48px;
+      border-bottom: 1px solid var(--border);
+    }
+    section:last-of-type { border-radius: 0 0 var(--radius) var(--radius); }
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--bg);
+    }
+    .section-icon {
+      width: 36px; height: 36px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    .icon-cash { background: #e0f2fe; }
+    .icon-inv  { background: #dcfce7; }
+    .icon-prop { background: #fef3c7; }
+    .icon-pen  { background: #ede9fe; }
+    .icon-rsu  { background: #fce7f3; }
+    .section-title-text {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -.3px;
+    }
+    .section-badge {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--bg);
+      border-radius: 20px;
+      padding: 2px 10px;
+    }
+    .section-total-badge {
+      margin-left: auto;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--primary-dark);
+      background: var(--gain-bg);
+      border-radius: 20px;
+      padding: 4px 14px;
+    }
+
+    /* ── Data tables ── */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .data-table thead th {
+      background: var(--primary);
+      color: #fff;
+      padding: 10px 14px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .4px;
+      text-align: left;
+      white-space: nowrap;
+    }
+    .data-table thead th:first-child { border-radius: 8px 0 0 0; }
+    .data-table thead th:last-child  { border-radius: 0 8px 0 0; text-align: right; }
+    .data-table th.r { text-align: right; }
+    .data-table tbody td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+      font-size: 13.5px;
+    }
+    .data-table tbody tr:last-child td { border-bottom: none; }
+    .data-table tbody tr:hover td { background: #f8fafc; }
+    .data-table td.r { text-align: right; }
+    .value-cell {
+      font-weight: 700;
+      color: var(--text);
+      text-align: right;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .owner-badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .3px;
+      text-transform: uppercase;
+      background: #10b981;
+      color: #fff;
+    }
+    .mono {
+      font-family: 'SF Mono', 'Fira Code', 'Courier New', monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      background: var(--bg);
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: var(--text);
+    }
+    .type-badge {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      padding: 1px 7px;
+      border-radius: 10px;
+    }
+    .type-s { background: #dcfce7; color: #15803d; }
+    .type-e { background: #dbeafe; color: #1d4ed8; }
+    .sub-text { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* ── Empty state ── */
+    .empty {
+      color: var(--muted);
+      font-size: 13.5px;
+      padding: 20px 0;
+      text-align: center;
+    }
+
+    /* ── Footer ── */
+    .doc-footer {
+      background: var(--white);
+      border-radius: 0 0 var(--radius) var(--radius);
+      border-top: 1px solid var(--border);
+      padding: 20px 48px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+    .doc-footer strong { color: var(--text); }
+
+    /* ── Print ── */
+    @media print {
+      body { background: white; }
+      .page { margin: 0; max-width: 100%; }
+      .cover { -webkit-print-color-adjust: exact; print-color-adjust: exact;
+               border-radius: 0; }
+      .data-table thead th,
+      .summary-table thead th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      section { page-break-before: always; border-radius: 0; }
+      .summary-card { page-break-before: avoid; }
+      .intro-card   { page-break-before: avoid; }
+      .doc-footer   { page-break-before: avoid; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Cover -->
+  <div class="cover">
+    <div class="cover-eyebrow">MyMoneyManager</div>
+    <div class="cover-title">Financial Summary</div>
+    <div class="cover-sub">Partner &amp; Estate Reference Document · Private &amp; Confidential</div>
+    <div class="cover-meta">
+      <div class="cover-meta-item">
+        <div class="label">Prepared</div>
+        <div class="value">{{ generated_at.strftime('%d %B %Y') }}</div>
+      </div>
+      <div class="cover-meta-item">
+        <div class="label">Time (UTC)</div>
+        <div class="value">{{ generated_at.strftime('%H:%M') }}</div>
+      </div>
+      <div class="cover-meta-item">
+        <div class="label">Base Currency</div>
+        <div class="value">{{ base_currency }}</div>
+      </div>
+      <div class="cover-meta-item">
+        <div class="label">Total Net Worth</div>
+        <div class="value">{{ base_currency }} {{ '{:,.0f}'.format(grand_total) }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Intro -->
+  <div class="intro-card">
+    This document lists all known financial accounts, investments, and assets as of the date above.
+    It is intended to help a surviving partner or family member understand where money is held and who
+    to contact. Values are approximate and based on market prices at the time of generation.
+    Please contact each institution directly to notify them and arrange access.
+  </div>
+
+  <!-- Summary -->
+  <div class="summary-card">
+    <div class="card-label">Overview</div>
+    <table class="summary-table">
+      <thead>
+        <tr>
+          <th>Category</th>
+          <th>Accounts</th>
+          <th style="text-align:right;">Approx. Total ({{ base_currency }})</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="dot dot-cash"></span>Cash &amp; Savings</td>
+          <td>{{ cash_rows|length }}</td>
+          <td>{{ '{:,.0f}'.format(cash_total) }}</td>
+        </tr>
+        <tr>
+          <td><span class="dot dot-inv"></span>Investments</td>
+          <td>{{ inv_rows|length }}</td>
+          <td>{{ '{:,.0f}'.format(inv_total) }}</td>
+        </tr>
+        <tr>
+          <td><span class="dot dot-prop"></span>Property</td>
+          <td>{{ prop_rows|length }}</td>
+          <td>{{ '{:,.0f}'.format(prop_total) }}</td>
+        </tr>
+        <tr>
+          <td><span class="dot dot-pen"></span>Pensions</td>
+          <td>{{ pension_rows|length }}</td>
+          <td>{{ '{:,.0f}'.format(pension_total) }}</td>
+        </tr>
+        {% if rsu_rows %}
+        <tr>
+          <td><span class="dot dot-rsu"></span>Equity (Granted RSUs)</td>
+          <td>{{ rsu_rows|length }}</td>
+          <td>{{ '{:,.0f}'.format(rsu_total) }}</td>
+        </tr>
+        {% endif %}
+        <tr class="total-row">
+          <td>Total Net Worth</td>
+          <td></td>
+          <td>{{ base_currency }} {{ '{:,.0f}'.format(grand_total) }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Section 1: Cash & Savings -->
+  <section>
+    <div class="section-header">
+      <div class="section-icon icon-cash">💰</div>
+      <div>
+        <div class="section-title-text">Cash &amp; Savings</div>
+      </div>
+      <span class="section-badge">{{ cash_rows|length }} account{{ 's' if cash_rows|length != 1 }}</span>
+      <span class="section-total-badge">{{ base_currency }} {{ '{:,.0f}'.format(cash_total) }}</span>
+    </div>
+    {% if cash_rows %}
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Institution</th>
+          <th>Owner</th>
+          <th>Currency</th>
+          <th>Balance</th>
+          <th class="r">Value ({{ base_currency }})</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in cash_rows %}
+        <tr>
+          <td><strong>{{ row.institution }}</strong></td>
+          <td><span class="owner-badge">{{ row.owner }}</span></td>
+          <td>{{ row.currency }}</td>
+          <td>{{ '{:,.2f}'.format(row.balance) }}</td>
+          <td class="value-cell">{{ '{:,.0f}'.format(row.value_base) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty">No cash accounts recorded.</p>
+    {% endif %}
+  </section>
+
+  <!-- Section 2: Investments -->
+  <section>
+    <div class="section-header">
+      <div class="section-icon icon-inv">📈</div>
+      <div>
+        <div class="section-title-text">Investments</div>
+      </div>
+      <span class="section-badge">{{ inv_rows|length }} holding{{ 's' if inv_rows|length != 1 }}</span>
+      <span class="section-total-badge">{{ base_currency }} {{ '{:,.0f}'.format(inv_total) }}</span>
+    </div>
+    {% if inv_rows %}
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Platform / Broker</th>
+          <th>Symbol</th>
+          <th>Name</th>
+          <th>Owner</th>
+          <th>Shares</th>
+          <th class="r">Approx. Value ({{ base_currency }})</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in inv_rows %}
+        <tr>
+          <td>{{ row.platform }}</td>
+          <td><span class="mono">{{ row.symbol }}</span></td>
+          <td>
+            {{ row.description }}
+            <div class="sub-text">
+              <span class="type-badge {{ 'type-s' if row.asset_type == 'S' else 'type-e' }}">
+                {{ 'Stock' if row.asset_type == 'S' else 'ETF' }}
+              </span>
+            </div>
+          </td>
+          <td><span class="owner-badge">{{ row.owner }}</span></td>
+          <td>{{ row.shares }}</td>
+          <td class="value-cell">
+            {% if row.value_base > 0 %}{{ '{:,.0f}'.format(row.value_base) }}{% else %}—{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty">No investment holdings recorded.</p>
+    {% endif %}
+  </section>
+
+  <!-- Section 3: Property -->
+  <section>
+    <div class="section-header">
+      <div class="section-icon icon-prop">🏠</div>
+      <div>
+        <div class="section-title-text">Property</div>
+      </div>
+      <span class="section-badge">{{ prop_rows|length }} propert{{ 'y' if prop_rows|length == 1 else 'ies' }}</span>
+      <span class="section-total-badge">{{ base_currency }} {{ '{:,.0f}'.format(prop_total) }}</span>
+    </div>
+    {% if prop_rows %}
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Property</th>
+          <th>Owner(s)</th>
+          <th>Purchase Date</th>
+          <th class="r">Purchase Price ({{ base_currency }})</th>
+          <th class="r">Est. Current Value ({{ base_currency }})</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in prop_rows %}
+        <tr>
+          <td><strong>{{ row.name }}</strong></td>
+          <td>{{ row.owners }}</td>
+          <td>{{ row.purchase_date.strftime('%d %b %Y') }}</td>
+          <td class="value-cell">{{ '{:,.0f}'.format(row.purchase_price) }}</td>
+          <td class="value-cell">{{ '{:,.0f}'.format(row.current_value) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty">No properties recorded.</p>
+    {% endif %}
+  </section>
+
+  <!-- Section 4: Pensions -->
+  <section>
+    <div class="section-header">
+      <div class="section-icon icon-pen">💼</div>
+      <div>
+        <div class="section-title-text">Pensions</div>
+      </div>
+      <span class="section-badge">{{ pension_rows|length }} account{{ 's' if pension_rows|length != 1 }}</span>
+      <span class="section-total-badge">{{ base_currency }} {{ '{:,.0f}'.format(pension_total) }}</span>
+    </div>
+    {% if pension_rows %}
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Provider</th>
+          <th>Owner</th>
+          <th class="r">Current Pot ({{ base_currency }})</th>
+          <th class="r">Annual Contribution ({{ base_currency }})</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in pension_rows %}
+        <tr>
+          <td><strong>{{ row.provider }}</strong></td>
+          <td><span class="owner-badge">{{ row.owner }}</span></td>
+          <td class="value-cell">{{ '{:,.0f}'.format(row.pot_value) }}</td>
+          <td class="value-cell">
+            {% if row.annual_contribution > 0 %}{{ '{:,.0f}'.format(row.annual_contribution) }}{% else %}—{% endif %}
+          </td>
+          <td style="color:var(--muted);">{{ row.notes or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty">No pension accounts recorded.</p>
+    {% endif %}
+  </section>
+
+  <!-- Section 5: RSUs (conditional) -->
+  {% if rsu_rows %}
+  <section>
+    <div class="section-header">
+      <div class="section-icon icon-rsu">🎁</div>
+      <div>
+        <div class="section-title-text">Equity — Granted RSUs</div>
+      </div>
+      <span class="section-badge">{{ rsu_rows|length }} grant{{ 's' if rsu_rows|length != 1 }}</span>
+      <span class="section-total-badge">{{ base_currency }} {{ '{:,.0f}'.format(rsu_total) }}</span>
+    </div>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Company</th>
+          <th>Symbol</th>
+          <th>Platform</th>
+          <th>Owner</th>
+          <th>Shares</th>
+          <th>Grant Price</th>
+          <th>Granted</th>
+          <th class="r">Approx. Value ({{ base_currency }})</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rsu_rows %}
+        <tr>
+          <td><strong>{{ row.description }}</strong></td>
+          <td><span class="mono">{{ row.symbol }}</span></td>
+          <td>{{ row.platform }}</td>
+          <td><span class="owner-badge">{{ row.owner }}</span></td>
+          <td>{{ row.shares }}</td>
+          <td>{{ '{:,.2f}'.format(row.grant_price) }}</td>
+          <td>{{ row.grant_date.strftime('%d %b %Y') }}</td>
+          <td class="value-cell">
+            {% if row.value_base > 0 %}{{ '{:,.0f}'.format(row.value_base) }}{% else %}—{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endif %}
+
+  <!-- Footer -->
+  <div class="doc-footer">
+    <strong>Important:</strong> Values are approximate and based on market prices at the time of
+    generation ({{ generated_at.strftime('%d %B %Y, %H:%M UTC') }}). Exchange rates and market
+    conditions change daily — treat figures as a guide, not a precise valuation.
+    Contact each institution directly using their published helplines or websites.
+    This document is <strong>private and confidential</strong> — store and share it securely.
+  </div>
+
+</div>
+</body>
+</html>

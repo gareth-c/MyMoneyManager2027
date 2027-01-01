@@ -1,0 +1,25 @@
+[MASTER]
+# Use multiple processes to speed up Pylint
+jobs=1
+
+[MESSAGES CONTROL]
+# Enable all checks
+disable=
+
+[FORMAT]
+# Maximum number of characters on a single line
+max-line-length=100
+
+[DESIGN]
+# Maximum number of arguments for function / method
+max-args=8
+# Maximum number of instance attributes for a class (increased to 11 for UUID ID field)
+max-attributes=11
+
+[BASIC]
+# Good variable names which should always be accepted
+good-names=i,j,k,e,f,n,db
+
+[SIMILARITIES]
+# Minimum lines number of a similarity
+min-similarity-lines=6

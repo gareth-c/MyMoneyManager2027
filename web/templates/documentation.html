@@ -1,0 +1,718 @@
+{% extends "base.html" %}
+
+{% block title %}Documentation — MyMoneyManager{% endblock %}
+
+{% block content %}
+<div class="docs-container">
+  <!-- Sidebar Navigation -->
+  <nav class="docs-sidebar" id="docsSidebar">
+    <button class="docs-sidebar-toggle" id="docsSidebarToggle" aria-label="Toggle documentation navigation">☰</button>
+    <div class="docs-sidebar-menu">
+      <a href="#getting-started" class="docs-sidebar-link active" data-section="getting-started">
+        Getting Started
+      </a>
+      <a href="#features" class="docs-sidebar-link" data-section="features">
+        Features & How-To
+      </a>
+      <a href="#configuration" class="docs-sidebar-link" data-section="configuration">
+        Configuration & Settings
+      </a>
+      <a href="#faq" class="docs-sidebar-link" data-section="faq">
+        FAQ & Troubleshooting
+      </a>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <div class="docs-content">
+    <header class="docs-header">
+      <h1>MyMoneyManager Documentation</h1>
+      <p>Your complete guide to managing your personal portfolio</p>
+    </header>
+
+    <!-- Section 1: Getting Started & Overview -->
+    <section id="getting-started" class="docs-section">
+      <h2>Getting Started & Overview</h2>
+
+      <h3>What is MyMoneyManager?</h3>
+      <p>MyMoneyManager is a personal portfolio tracking application that helps you manage and visualize your wealth across multiple asset types and currencies. Whether you're tracking stocks, ETFs, savings accounts, properties, pensions, or RSU grants, MyMoneyManager gives you a comprehensive view of your financial position.</p>
+
+      <h3>Key Features at a Glance</h3>
+      <ul>
+        <li><strong>Multi-Asset Tracking</strong> — Investments, cash, properties, pensions, and RSU grants all in one place</li>
+        <li><strong>Multi-Currency Support</strong> — Track assets in USD, EUR, and GBP with automatic conversion to your base currency</li>
+        <li><strong>Net Worth Dashboard</strong> — Totals per owner and for the household, with history</li>
+        <li><strong>Tax-Aware Valuations</strong> — Post-tax values for investments and RSUs</li>
+        <li><strong>Retirement Planning</strong> — Project pension growth and RSU vesting with 5% annual compound returns</li>
+        <li><strong>Reports</strong> — Heatmap, pension, tax, growth and allocation reports</li>
+        <li><strong>Joint Ownership Support</strong> — Track shared assets like properties with per-owner valuations</li>
+      </ul>
+
+      <h3>How to Navigate the App</h3>
+      <p>The main navigation menu provides access to all features:</p>
+      <ul>
+        <li><strong>Dashboard</strong> — Net worth for each owner, a breakdown by type and the history chart</li>
+        <li><strong>Stocks and ETFs</strong> — Each lot with its value today and gain or loss</li>
+        <li><strong>Cash</strong> — Savings and current accounts with projected interest</li>
+        <li><strong>Properties</strong> — What you own and each owner’s share</li>
+        <li><strong>Pensions</strong> — Pots and yearly contributions</li>
+        <li><strong>Future RSUs</strong> — Grants that have not vested, with a vesting timeline</li>
+        <li><strong>Reports</strong> — Heatmap, 6% pension rule, deemed disposal and more</li>
+        <li><strong>Settings</strong> — Currency, tax rates, users, backups and scheduled tasks</li>
+        <li><strong>What’s new</strong> — Changes in each release</li>
+      </ul>
+
+      <h3>Basic Concepts</h3>
+      <dl class="docs-definitions">
+        <dt><strong>Net Worth</strong></dt>
+        <dd>The total value of all your assets in your base currency, including investments, cash, properties, and pensions. Future RSUs are excluded from net worth until they vest.</dd>
+
+        <dt><strong>Cost Basis</strong></dt>
+        <dd>The original amount you paid for an investment. Used to calculate gains and losses.</dd>
+
+        <dt><strong>Unrealized Gain/Loss</strong></dt>
+        <dd>The profit or loss on an investment based on its current market price compared to your cost basis. It's "unrealized" until you sell.</dd>
+
+        <dt><strong>Post-Tax Value</strong></dt>
+        <dd>The value of an investment or RSU after accounting for taxes. Uses configurable tax rates for accurate financial planning.</dd>
+
+        <dt><strong>Owner</strong></dt>
+        <dd>A person tracked in your portfolio (set up under Settings, Users). Assets can belong to individual owners or be jointly owned.</dd>
+
+        <dt><strong>Base Currency</strong></dt>
+        <dd>Your primary currency (EUR, USD, or GBP). All net worth calculations are standardized to your base currency using live FX rates.</dd>
+      </dl>
+
+      <h3>Quick Start: Adding Your First Investment</h3>
+      <ol>
+        <li>Click <strong>Stocks</strong> or <strong>ETFs</strong> in the navigation menu</li>
+        <li>Click <strong>Add lot</strong>; a panel opens beside the list</li>
+        <li>Fill in the details:
+          <ul>
+            <li><strong>Date</strong> — Purchase date</li>
+            <li><strong>Description</strong> — Company name (e.g., "Apple Inc.")</li>
+            <li><strong>Symbol</strong> — Stock ticker (e.g., "AAPL")</li>
+            <li><strong>Exchange</strong> — Stock exchange (NASDAQ, NYSE, LON, etc.)</li>
+            <li><strong>Platform</strong> — Your broker (e.g., "Fidelity", "Interactive Brokers")</li>
+            <li><strong>Shares</strong> — Number of shares purchased</li>
+            <li><strong>Buy Price</strong> — Price per share at purchase</li>
+            <li><strong>Currency</strong> — Currency of the purchase</li>
+            <li><strong>Type</strong> — Stock, ETF or RSU</li>
+            <li><strong>Owner</strong> — Who owns this asset</li>
+          </ul>
+        </li>
+        <li>Click <strong>Save investment</strong>. The list updates straight away</li>
+        <li>A new symbol shows its value after the next price update</li>
+      </ol>
+
+      <p><strong>Tip:</strong> Click any row in a list to edit or delete it. To get a price straight away, run the price update under Settings, Scheduled tasks.</p>
+    </section>
+
+    <!-- Section 2: Features & How-To Guide -->
+    <section id="features" class="docs-section">
+      <h2>Features & How-To Guide</h2>
+
+      <h3>Dashboard</h3>
+      <p>Your portfolio at a glance. The dashboard shows:</p>
+      <ul>
+        <li><strong>Net worth</strong> — For the household or the selected owner</li>
+        <li><strong>History</strong> — The last 60 days</li>
+        <li><strong>Breakdown</strong> — Share of stocks, ETFs, cash, property, pensions and vested RSUs</li>
+        <li><strong>By owner</strong> — A comparison table with a household total</li>
+        <li><strong>Top assets</strong> — The holdings with the largest gains</li>
+      </ul>
+
+      <h3>Investments</h3>
+      <p>Track your stocks and ETFs with detailed analysis:</p>
+      <ul>
+        <li><strong>Investment List</strong> — All your lots with current values and gains/losses</li>
+        <li><strong>Owner filter</strong> — Choose an owner in the header to see only their holdings</li>
+        <li><strong>By institution</strong> — Value and gain or loss for each broker</li>
+        <li><strong>Post-Tax Values</strong> — See taxable gain after capital gains tax</li>
+        <li><strong>Investment details</strong> — Open a lot, then choose “View details and price history” to see:
+          <ul>
+            <li>Value today, gain or loss and total cost</li>
+            <li>Price history chart</li>
+            <li>Year-end price for each year</li>
+          </ul>
+        </li>
+      </ul>
+
+      <h3>Cash & Savings</h3>
+      <p>Monitor your savings accounts and liquid cash:</p>
+      <ul>
+        <li><strong>Account List</strong> — All your bank accounts with current balances</li>
+        <li><strong>Interest Tracking</strong> — Annual and monthly interest projections based on APR</li>
+        <li><strong>Account Types</strong> — Mark accounts as Demand or Deposit accounts</li>
+        <li><strong>Maturity Dates</strong> — Track when term deposits mature</li>
+        <li><strong>Multi-Currency</strong> — Hold accounts in USD, EUR, or GBP</li>
+        <li><strong>Totals</strong> — Converted to your base currency for each owner and the household</li>
+      </ul>
+
+      <h3>Properties</h3>
+      <p>Track your real estate and property investments:</p>
+      <ul>
+        <li><strong>Property List</strong> — All properties with purchase and current values</li>
+        <li><strong>Joint ownership</strong> — Tick every owner of a property</li>
+        <li><strong>Valuation Updates</strong> — Keep current values up-to-date as property values change</li>
+        <li><strong>Gain/Loss Tracking</strong> — See appreciation or depreciation since purchase</li>
+        <li><strong>Per-Owner Share</strong> — Automatically calculates each owner's share of jointly-owned properties</li>
+      </ul>
+
+      <h3>Pensions</h3>
+      <p>Plan for retirement with comprehensive pension tracking:</p>
+      <ul>
+        <li><strong>Pension Accounts</strong> — Track multiple pension providers (e.g., employer plan, personal pension)</li>
+        <li><strong>Pot Value</strong> — Current pension balance</li>
+        <li><strong>Annual Contributions</strong> — Employer and personal contributions (affects projections)</li>
+        <li><strong>Retirement date</strong> — Worked out from each user’s date of birth and retirement age</li>
+        <li><strong>Growth Projections</strong> — Automatic 5% compound annual growth calculation</li>
+        <li><strong>Pension details</strong> — Open a pension, then choose “View details and projection” to see:
+          <ul>
+            <li>Projected pension value at retirement</li>
+            <li>Year-by-year growth breakdown</li>
+            <li>Growth chart to retirement</li>
+            <li>Impact of contributions on final value</li>
+          </ul>
+        </li>
+      </ul>
+
+      <h3>RSUs (Restricted Stock Units)</h3>
+      <p>Track equity grants from your employer:</p>
+      <ul>
+        <li><strong>Vested RSUs</strong> — Listed with your stocks
+          <ul>
+            <li>View current value and post-tax value</li>
+            <li>Included in net worth calculations</li>
+          </ul>
+        </li>
+        <li><strong>Future RSUs</strong> — RSU grants that haven't vested yet
+          <ul>
+            <li>View grant price and vesting date</li>
+            <li>See projected value at vesting (5% annual growth assumption)</li>
+            <li>Excluded from net worth (future wealth indicator)</li>
+          </ul>
+        </li>
+        <li><strong>Post-Tax Values</strong> — RSU value after income tax is applied</li>
+        <li><strong>Vesting</strong> — Open a grant, then “View details and projection” to see:
+          <ul>
+            <li>Days until vesting</li>
+            <li>Projected value until vesting, at 5% a year</li>
+            <li>A button to mark the grant as vested</li>
+          </ul>
+        </li>
+      </ul>
+
+      <h3>Reports</h3>
+      <p>Find these under <strong>Reports</strong> in the menu:</p>
+      <ul>
+        <li><strong>Portfolio heatmap</strong> — Holdings sized by value. Filter by person and asset type, group lots by symbol and include future RSUs. Click a block to open it</li>
+        <li><strong>6% pension rule</strong> — What 6% a year would pay, how long each pot lasts once inflation raises the withdrawal, and whether it reaches your target age</li>
+        <li><strong>Deemed disposal</strong> — ETF lots by the date the tax falls due, 7½ years after purchase</li>
+        <li><strong>Financial advisor summary</strong> — One person’s holdings in tables, ready to share</li>
+        <li><strong>Recent performance</strong> — Week-by-week market gains over 1, 4, 8 or 12 weeks, with purchases shown separately</li>
+        <li><strong>Year-on-year growth</strong> — What was bought and what the market did each year, for the household or one person</li>
+        <li><strong>Portfolio analyser</strong> — Sectors, countries and platforms, and symbols held by more than one person. ETFs need an ISIN to be broken down, and many US funds have no data</li>
+        <li><strong>AI export review</strong> — Your figures as Markdown to copy into an AI assistant, with recognised account numbers removed. The form below it holds wrappers, household details and liabilities</li>
+        <li><strong>Partner estate report</strong> — A printable list of every account and asset for a partner or next of kin. Generate one, then print it or save it as a PDF</li>
+      </ul>
+    </section>
+
+    <!-- Section 3: Configuration & Settings -->
+    <section id="configuration" class="docs-section">
+      <h2>Configuration & Settings</h2>
+
+      <h3>Accessing Settings</h3>
+      <p>Click <strong>Settings</strong> in the main navigation menu to access configuration options.</p>
+
+      <p>Settings is split into Configuration, Users, Backups, Data and Scheduled tasks.</p>
+
+      <h3>Basic Settings</h3>
+      <dl class="docs-definitions">
+        <dt><strong>Base Currency</strong></dt>
+        <dd>The currency totals are shown in (EUR, USD or GBP). Other currencies are converted with live exchange rates.</dd>
+
+        <dt><strong>Users</strong></dt>
+        <dd>The people tracked in your portfolio, each with a date of birth, retirement age and role. If records belong to someone who is not a user, an Orphaned owners tab appears so you can import or delete them.</dd>
+
+        <dt><strong>Backups</strong></dt>
+        <dd>A backup is made every day. Choose the time (UTC) and how many to keep, make one now, or download an earlier one. A new time takes effect after a restart.</dd>
+      </dl>
+
+      <h3>Retirement Dates</h3>
+      <p>Each owner’s retirement date is their date of birth plus their retirement age. Change either under Settings, Users.</p>
+
+      <h3>Tax Rates</h3>
+      <p>Configure tax rates for accurate post-tax valuations:</p>
+      <ul>
+        <li><strong>Income Tax Percentage</strong> — Tax rate on RSU income (0-100%). Used to calculate post-tax RSU values. Default: 0%</li>
+        <li><strong>Capital Gains Tax Percentage</strong> — Tax rate on investment gains (0-100%). Applied only to unrealized gains, not cost basis. Default: 0%</li>
+        <li><strong>Deemed Disposal Tax Percentage</strong> — Irish ETF deemed disposal tax (0-100%). Used in the Deemed Disposal tax report for ETFs held over 7.5 years. Default: 0%</li>
+        <li><strong>DIRT rate</strong> — Tax on savings interest. Default: 33%</li>
+        <li><strong>Inflation rate</strong> — Used by the pension rule report. Default: 2%</li>
+        <li><strong>Pension target age</strong> — The age a pension should last to. Default: 90</li>
+      </ul>
+
+      <p><strong>Tip:</strong> These tax rates are specific to Ireland. If you're in a different country, adjust them according to your local tax laws.</p>
+
+      <h3>Data Management</h3>
+      <dl class="docs-definitions">
+        <dt><strong>Backup</strong></dt>
+        <dd>A copy of the database, your settings and the cached prices, made daily or on demand under Settings, Backups.</dd>
+
+        <dt><strong>Export Data</strong></dt>
+        <dd>Download your records as CSV files, with your settings, to read or edit elsewhere.</dd>
+
+        <dt><strong>Import Data</strong></dt>
+        <dd>Restore a backup, or import an export or a version 2 ZIP. A backup replaces every record; CSV files replace only the kinds they contain. Nothing changes if any row cannot be read. Back up first.</dd>
+      </dl>
+
+      <p>Backups and exports include your password hash, so store them safely.</p>
+
+      <h3>Upgrading from version 2</h3>
+      <p>When version 2 CSV files are found, the app shows <strong>Migrate to v3</strong> until they have been imported. It first copies the <code>data/</code> folder to <code>data/backups/</code>, and changes nothing else if any row cannot be read or any figure differs.</p>
+
+      <h3>Scheduled Price Updates</h3>
+      <p>Prices are automatically updated on a schedule:</p>
+      <ul>
+        <li><strong>Hourly</strong> — Every hour from 07:00 to 22:00 UTC</li>
+        <li><strong>Net worth</strong> — Recalculated every 4 hours, and recorded once a day for the history chart</li>
+        <li><strong>Manual</strong> — Settings, Scheduled tasks, then Run now</li>
+      </ul>
+
+      <h3>Stored Data</h3>
+      <ul>
+        <li><code>data/mymoney.db</code> — Your records and users, in a database. Use a backup to copy it</li>
+        <li><code>data/cache/price_cache.json</code> — Monthly price history</li>
+        <li><code>data/cache/price_cache_daily.json</code> — Daily prices</li>
+        <li><code>data/cache/networth_over_time.json</code> — Net worth history</li>
+        <li><code>config/config.yaml</code> — Your configuration (currency, tax rates, backup schedule and sign-in)</li>
+      </ul>
+    </section>
+
+    <!-- Section 4: FAQ & Troubleshooting -->
+    <section id="faq" class="docs-section">
+      <h2>FAQ & Troubleshooting</h2>
+
+      <h3>General Questions</h3>
+      <dl class="docs-faq">
+        <dt>Q: Which exchange rates are used?</dt>
+        <dd>A: Live rates from Yahoo Finance. The dashboard’s saved figures use a rate no more than a day old, and keep the last one if a new one cannot be fetched.</dd>
+
+        <dt>Q: How often are stock prices updated?</dt>
+        <dd>A: Hourly from 07:00 to 22:00 UTC, using Yahoo Finance. To update now, use Run now under Settings, Scheduled tasks.</dd>
+
+        <dt>Q: Can I change my base currency?</dt>
+        <dd>A: Yes, change it anytime in Settings. All your assets will be recalculated and displayed in the new currency using current FX rates. However, this doesn't change the original currencies your assets are held in.</dd>
+
+        <dt>Q: How are joint properties valued?</dt>
+        <dd>A: Each owner's share is calculated as (property_value / number_of_owners). For example, a €100,000 property owned by 2 people shows as €50,000 each in their net worth. The app automatically splits it equally.</dd>
+
+        <dt>Q: What’s the difference between vested and future RSUs?</dt>
+        <dd>A:
+          <ul>
+            <li><strong>Vested RSUs</strong> — RSUs that have already vested. They're included in your net worth calculation.</li>
+            <li><strong>Future RSUs</strong> — RSU grants that haven't vested yet. They show your projected wealth but are excluded from current net worth (they represent future income).</li>
+          </ul>
+        </dd>
+
+        <dt>Q: How does the app calculate future values (pensions, RSUs)?</dt>
+        <dd>A: The app assumes 5% compound annual growth for both pensions and RSUs. This is a conservative estimate used for planning purposes. Your actual returns may vary based on market conditions and your investments.</dd>
+      </dl>
+
+      <h3>Adding & Editing Data</h3>
+      <dl class="docs-faq">
+        <dt>Q: I added a new investment but the price didn't update</dt>
+        <dd>A: New symbols are priced at the next update. If the price still doesn’t appear:
+          <ul>
+            <li>Check that the symbol is correct (AAPL, not APPLE)</li>
+            <li>Verify the exchange is correct (NASDAQ, NYSE, LON, etc.)</li>
+            <li>Make sure the symbol isn't in a market-specific format (some exchanges may need suffixes)</li>
+          </ul>
+        </dd>
+
+        <dt>Q: How do I update a cash account balance?</dt>
+        <dd>A: Click the account in the Cash list, change the balance and the date updated, then save. The dashboard will reflect the new balance immediately.</dd>
+
+        <dt>Q: Can I delete an investment lot?</dt>
+        <dd>A: Yes, click the lot in the list and then click “Delete”. This removes it from your net worth calculation. Be careful — this action cannot be undone (make a backup first if needed).</dd>
+
+        <dt>Q: How do I handle a stock split or dividend?</dt>
+        <dd>A: For stock splits:
+          <ol>
+            <li>Delete the original lot (click Delete)</li>
+            <li>Add a new lot with your new share count and adjusted buy price</li>
+            <li>The app will recalculate automatically</li>
+          </ol>
+          For dividends, add the dividend amount as a separate cash account entry. This way you see the dividend income tracked separately.</dd>
+      </dl>
+
+      <h3>Financial Calculations</h3>
+      <dl class="docs-faq">
+        <dt>Q: How is the after-tax value worked out?</dt>
+        <dd>A: For stocks and ETFs, capital gains tax is taken off the gain only; a lot showing a loss is unchanged. For RSUs, income tax is applied to the whole value.</dd>
+
+        <dt>Q: What does the 6% pension rule report show?</dt>
+        <dd>A: It takes 6% of a pot as the first year’s withdrawal, raises it with inflation each year, assumes 5% growth and counts the years until the money runs out. “Sustainable” means that, drawn from retirement, it lasts to your target age. Because the withdrawal is a share of the pot, saving more does not change the number of years.</dd>
+
+        <dt>Q: How is Deemed Disposal tax calculated?</dt>
+        <dd>A: For ETFs held over 7.5 years:
+          <ul>
+            <li>Tax falls due even if you do not sell; the app shows it but does not pay or record it</li>
+            <li>Tax = unrealized_gains × deemed_disposal_tax_rate</li>
+            <li>Only ETFs with positive gains are subject to tax</li>
+            <li>The report shows when each ETF will hit the 7.5-year threshold</li>
+          </ul>
+        </dd>
+      </dl>
+
+      <h3>Technical Issues</h3>
+      <dl class="docs-faq">
+        <dt>Q: The app is running slowly</dt>
+        <dd>A:
+          <ul>
+            <li>Try refreshing the page</li>
+            <li>Clear your browser’s cache from its own settings</li>
+            <li>If you have thousands of assets, the dashboard may take a moment to load — this is normal</li>
+          </ul>
+        </dd>
+
+        <dt>Q: I see an error message "FX rate fetch failed"</dt>
+        <dd>A: This means the app couldn't fetch the latest exchange rates. This can happen if:
+          <ul>
+            <li>Your internet connection is unavailable</li>
+            <li>Yahoo Finance API is temporarily unavailable</li>
+            <li>Try again in a few moments, or refresh the page</li>
+          </ul>
+          The app uses cached rates as a fallback, so your data is still available.
+        </dd>
+
+        <dt>Q: Data isn't saving — what should I do?</dt>
+        <dd>A:
+          <ul>
+            <li>Check your internet connection</li>
+            <li>Make sure you clicked "Save" on the form (not just filled it in)</li>
+            <li>Look for error messages at the top of the page (red alerts)</li>
+            <li>Make a backup (Settings, Backups)</li>
+            <li>If the app is running locally, check that the data/ folder exists and is writable</li>
+          </ul>
+        </dd>
+      </dl>
+
+      <h3>Best Practices</h3>
+      <ul>
+        <li><strong>Keep a copy elsewhere</strong> — Download a backup now and then (Settings, Backups) and store it on another device</li>
+        <li><strong>Keep Prices Current</strong> — Let the hourly price updates run, or run one from Settings, Scheduled tasks</li>
+        <li><strong>Review Tax Rates</strong> — Update tax rates annually if they change in your jurisdiction</li>
+        <li><strong>Update Properties Regularly</strong> — Adjust property valuations periodically as they change</li>
+        <li><strong>Add Descriptions</strong> — Use clear descriptions for investments (e.g., "Apple Inc." instead of "AAPL")</li>
+        <li><strong>Use Multiple Currencies Wisely</strong> — Keep similar assets in the same currency to reduce FX overhead</li>
+      </ul>
+
+      <h3>Still Need Help?</h3>
+      <p>If you can't find the answer here:</p>
+      <ul>
+        <li>Check the <strong>Configuration & Settings</strong> section above for more details</li>
+        <li>Keep a recent backup on another device</li>
+      </ul>
+    </section>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const sidebar = document.getElementById('docsSidebar');
+  const sidebarToggle = document.getElementById('docsSidebarToggle');
+  const sidebarLinks = document.querySelectorAll('.docs-sidebar-link');
+  const sections = document.querySelectorAll('.docs-section');
+
+  // Mobile sidebar toggle
+  sidebarToggle.addEventListener('click', function(e) {
+    e.preventDefault();
+    sidebar.classList.toggle('open');
+  });
+
+  // Sidebar link clicks
+  sidebarLinks.forEach(link => {
+    link.addEventListener('click', function(e) {
+      e.preventDefault();
+      const targetId = this.getAttribute('data-section');
+      const targetSection = document.getElementById(targetId);
+
+      if (targetSection) {
+        // Update active link
+        sidebarLinks.forEach(l => l.classList.remove('active'));
+        this.classList.add('active');
+
+        // Scroll to section
+        targetSection.scrollIntoView({ behavior: 'smooth' });
+
+        // Close sidebar on mobile
+        if (window.innerWidth < 768) {
+          sidebar.classList.remove('open');
+        }
+      }
+    });
+  });
+
+  // Update active section on scroll
+  window.addEventListener('scroll', function() {
+    let current = '';
+    sections.forEach(section => {
+      const sectionTop = section.offsetTop;
+      const sectionHeight = section.clientHeight;
+      if (scrollY >= sectionTop - 100) {
+        current = section.getAttribute('id');
+      }
+    });
+
+    sidebarLinks.forEach(link => {
+      link.classList.remove('active');
+      if (link.getAttribute('data-section') === current) {
+        link.classList.add('active');
+      }
+    });
+  });
+});
+</script>
+
+<style>
+/* Documentation page styles */
+.docs-container {
+  display: flex;
+  gap: 2rem;
+  position: relative;
+  margin-top: -2rem;
+  padding-top: 2rem;
+}
+
+.docs-sidebar {
+  position: sticky;
+  top: 80px;
+  width: 240px;
+  flex-shrink: 0;
+}
+
+.docs-sidebar-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.docs-sidebar-toggle {
+  display: none;
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  cursor: pointer;
+  padding: 0.5rem;
+  margin-bottom: 1rem;
+  color: #171717;
+}
+
+.docs-sidebar-link {
+  display: block;
+  padding: 0.75rem 1rem;
+  color: #333;
+  text-decoration: none;
+  border-left: 3px solid transparent;
+  transition: all 0.2s ease;
+  border-radius: 4px;
+}
+
+.docs-sidebar-link:hover {
+  background: #f5f5f5;
+  border-left-color: #047857;
+}
+
+.docs-sidebar-link.active {
+  background: #f4f4f5;
+  border-left-color: #047857;
+  font-weight: 600;
+  color: #047857;
+}
+
+.docs-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.docs-header {
+  margin-bottom: 3rem;
+  padding-bottom: 2rem;
+  border-bottom: 2px solid #047857;
+}
+
+.docs-header h1 {
+  font-size: 2.5rem;
+  color: #171717;
+  margin-bottom: 0.5rem;
+}
+
+.docs-header p {
+  font-size: 1.1rem;
+  color: #666;
+}
+
+.docs-section {
+  margin-bottom: 4rem;
+  scroll-margin-top: 100px;
+}
+
+.docs-section h2 {
+  font-size: 2rem;
+  color: #047857;
+  border-bottom: 2px solid #047857;
+  padding-bottom: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.docs-section h3 {
+  font-size: 1.3rem;
+  color: #171717;
+  margin-top: 1.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.docs-section p {
+  margin-bottom: 1rem;
+  line-height: 1.6;
+  color: #333;
+}
+
+.docs-section ul, .docs-section ol {
+  margin: 1rem 0 1rem 2rem;
+  line-height: 1.8;
+}
+
+.docs-section li {
+  margin-bottom: 0.5rem;
+  color: #333;
+}
+
+.docs-section ul ul {
+  margin-top: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.docs-definitions {
+  margin: 1.5rem 0;
+}
+
+.docs-definitions dt {
+  font-weight: 600;
+  color: #171717;
+  margin-top: 1rem;
+}
+
+.docs-definitions dd {
+  margin-left: 2rem;
+  margin-bottom: 0.5rem;
+  color: #666;
+}
+
+.docs-definitions dd ul {
+  margin: 0.5rem 0 0.5rem 1rem;
+}
+
+.docs-faq {
+  margin: 1.5rem 0;
+}
+
+.docs-faq dt {
+  font-weight: 600;
+  color: #171717;
+  margin-top: 1.5rem;
+  padding: 1rem;
+  background: #f5f5f5;
+  border-left: 4px solid #047857;
+  border-radius: 4px;
+}
+
+.docs-faq dd {
+  margin-left: 0;
+  margin-bottom: 1rem;
+  padding: 0 1rem 1rem 1rem;
+  color: #666;
+  background: #fafafa;
+  border-radius: 4px;
+}
+
+.docs-faq dd ul {
+  margin: 0.75rem 0 0 2rem;
+}
+
+code {
+  background: #f4f4f4;
+  padding: 0.2rem 0.4rem;
+  border-radius: 3px;
+  font-size: 0.9em;
+  color: #171717;
+}
+
+/* Responsive design */
+@media (max-width: 1024px) {
+  .docs-container {
+    gap: 1.5rem;
+  }
+
+  .docs-sidebar {
+    width: 180px;
+    top: 70px;
+  }
+
+  .docs-sidebar-link {
+    padding: 0.5rem 0.75rem;
+    font-size: 0.95rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .docs-container {
+    flex-direction: column;
+  }
+
+  .docs-sidebar {
+    position: fixed;
+    width: 100%;
+    max-width: 250px;
+    top: 60px;
+    left: -250px;
+    height: auto;
+    background: white;
+    border-right: 1px solid #ddd;
+    box-shadow: 2px 0 8px rgba(0,0,0,0.1);
+    transition: left 0.3s ease;
+    z-index: 50;
+  }
+
+  .docs-sidebar.open {
+    left: 0;
+  }
+
+  .docs-sidebar-toggle {
+    display: block;
+  }
+
+  .docs-sidebar-menu {
+    padding: 1rem;
+  }
+
+  .docs-content {
+    width: 100%;
+  }
+
+  .docs-section h2 {
+    font-size: 1.5rem;
+  }
+
+  .docs-section h3 {
+    font-size: 1.1rem;
+  }
+
+  .docs-header h1 {
+    font-size: 1.8rem;
+  }
+}
+</style>
+{% endblock %}

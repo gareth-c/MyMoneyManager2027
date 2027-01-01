@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Setup Password — MyMoneyManager</title>
+    {% include "_auth_style.html" %}
+</head>
+<body>
+    <main class="auth">
+        <div class="product">MyMoneyManager</div>
+        <h1>Set a password</h1>
+        <p class="sub">Sign-in is turned on but has no password yet. Set one to protect your data.</p>
+
+        {% with messages = get_flashed_messages(category_filter=['error']) %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-error" role="alert">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% with messages = get_flashed_messages(category_filter=['success']) %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-success">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <form method="post" novalidate>
+          {{ csrf_field() }}
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    placeholder="Enter password"
+                    autofocus
+                    required
+                />
+            </div>
+
+            <div class="form-group">
+                <label for="password_confirm">Confirm password</label>
+                <input
+                    type="password"
+                    id="password_confirm"
+                    name="password_confirm"
+                    placeholder="Confirm password"
+                    required
+                />
+                <p class="hint">At least 8 characters. Only a salted hash is stored, and you can run setup again to change it.</p>
+            </div>
+
+            <button type="submit">
+                Set password and continue
+            </button>
+        </form>
+    </main>
+</body>
+</html>

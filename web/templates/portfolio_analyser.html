@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Portfolio analyser — MyMoneyManager{% endblock %}
+{% block content %}
+{% import "_report.html" as report %}
+{% set sym = base_currency|currency_symbol %}
+
+{% call report.header('Portfolio analyser', ('The household' if selected_owner == 'Everyone' else selected_owner) ~ ': where the investments are') %}{% endcall %}
+
+{% if holdings_count == 0 %}
+<p class="na">No investments recorded.</p>
+{% else %}
+{{ report.summary('Invested in total', report.money(sym, total_value), [
+     ('Holdings', holdings_count, ''), ('Countries', country_count, ''), ('Sectors', sector_count, '')]) }}
+
+<div class="report-grid">
+  {{ report.share_list('Sectors', sector_rows, sym, 'No sector data.') }}
+  {{ report.share_list('Countries', country_rows, sym, 'No country data.') }}
+  {{ report.share_list('Platforms', platform_rows, sym, 'No platform data.') }}
+</div>
+
+{% if etf_rows %}
+{% call report.card('ETFs and funds', 'Those with an ISIN count towards sectors and countries above') %}
+  <table class="flat">
+    <thead><tr><th>Fund</th><th class="r">Shares</th><th class="r">Value</th></tr></thead>
+    <tbody>
+      {% for row in etf_rows %}
+      <tr>
+        <td style="white-space:normal">
+          <b>{{ row.symbol }}</b>
+          <div class="cell-note">{{ row.description }}{% if selected_owner == 'Everyone' %} · {{ row.owner }}{% endif %}{% if not row.isin %} · no ISIN, add it on the lot to include it{% endif %}</div>
+          {% if row.justetf %}
+          <details class="more">
+            <summary>Countries and sectors</summary>
+            <div>{% for a in row.justetf.countries %}{{ a.name }} {{ '%.1f'|format(a.pct) }}%{% if not loop.last %} · {% endif %}{% endfor %}</div>
+            <div>{% for a in row.justetf.sectors %}{{ a.name }} {{ '%.1f'|format(a.pct) }}%{% if not loop.last %} · {% endif %}{% endfor %}</div>
+          </details>
+          {% endif %}
+        </td>
+        <td class="r">{{ row.shares }}</td>
+        <td class="r">{{ report.money(sym, row.value) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endcall %}
+{% endif %}
+
+{% if overlap_rows %}
+{% call report.card('Held by more than one person') %}
+  <table class="flat">
+    <thead><tr><th>Holding</th><th>Owners</th><th class="r">Total value</th></tr></thead>
+    <tbody>
+      {% for row in overlap_rows %}
+      <tr>
+        <td><b>{{ row.symbol }}</b><div class="cell-note">{{ row.description }}</div></td>
+        <td>{% for o in row.owners %}<div>{{ o.name }} <span class="cell-note">{{ '{:.0f}'.format(o.shares) }} shares · {{ report.money(sym, o.value) }}</span></div>{% endfor %}</td>
+        <td class="r">{{ report.money(sym, row.total_value) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endcall %}
+{% endif %}
+{% endif %}
+{% endblock %}

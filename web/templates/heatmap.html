@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% block title %}Portfolio Heatmap — MyMoneyManager{% endblock %}
+{% block content %}
+
+<!-- Page Header -->
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Portfolio heatmap</h1>
+    <div class="page-sub">Each box is sized by its share of the owner’s portfolio</div>
+  </div>
+</div>
+
+<!-- Filter Controls -->
+<form method="GET" class="mb-6">
+  <!-- Hidden field to preserve owner selection -->
+  <input type="hidden" name="owner" value="{{ selected_owner }}">
+  <!-- Toggles Row -->
+  <div style="display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin-bottom: 16px;">
+    <!-- Group by Symbol Toggle -->
+    <label class="flex-center-gap-8-14">
+      <input type="hidden" name="group_by_symbol" value="false">
+      <input type="checkbox" name="group_by_symbol" value="true" {% if group_by_symbol %}checked{% endif %}
+             onchange="this.form.submit()" class="cursor-pointer">
+      Group by symbol
+    </label>
+
+    <!-- Include Future RSUs Toggle -->
+    <label class="flex-center-gap-8-14">
+      <input type="hidden" name="include_future" value="false">
+      <input type="checkbox" name="include_future" value="true" {% if include_future %}checked{% endif %}
+             onchange="this.form.submit()" class="cursor-pointer">
+      Include future RSUs
+    </label>
+  </div>
+
+  <!-- Asset Type Filters -->
+  <div style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap;">
+    <span style="font-size: 13px; font-weight: 500; color: var(--muted); margin-right: 8px;">Show:</span>
+
+    <!-- Checkboxes for each asset type -->
+    <label class="flex-sm">
+      <input type="checkbox" name="asset_type" value="investments" {% if 'investments' in visible_asset_types %}checked{% endif %}
+             onchange="this.form.submit()" class="cursor-pointer">
+      <span style="color: #1d5fc4;">■</span> Investments
+    </label>
+    <label class="flex-sm">
+      <input type="checkbox" name="asset_type" value="cash" {% if 'cash' in visible_asset_types %}checked{% endif %}
+             onchange="this.form.submit()" class="cursor-pointer">
+      <span style="color: #0f8a5f;">■</span> Cash
+    </label>
+    <label class="flex-sm">
+      <input type="checkbox" name="asset_type" value="pensions" {% if 'pensions' in visible_asset_types %}checked{% endif %}
+             onchange="this.form.submit()" class="cursor-pointer">
+      <span style="color: #6d3fc0;">■</span> Pensions
+    </label>
+    <label class="flex-sm">
+      <input type="checkbox" name="asset_type" value="properties" {% if 'properties' in visible_asset_types %}checked{% endif %}
+             onchange="this.form.submit()" class="cursor-pointer">
+      <span style="color: #b45309;">■</span> Properties
+    </label>
+    <label class="flex-sm">
+      <input type="checkbox" name="asset_type" value="granted_rsus" {% if 'granted_rsus' in visible_asset_types %}checked{% endif %}
+             onchange="this.form.submit()" class="cursor-pointer">
+      <span style="color: #c23b3b;">■</span> Vested RSUs
+    </label>
+    {% if include_future %}
+    <label class="flex-sm">
+      <input type="checkbox" name="asset_type" value="future_rsus" {% if 'future_rsus' in visible_asset_types %}checked{% endif %}
+             onchange="this.form.submit()" class="cursor-pointer">
+      <span style="color: #b83c94;">■</span> Future RSUs
+    </label>
+    {% endif %}
+  </div>
+</form>
+
+<style>
+  .treemap-owner-card {
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 28px;
+    border: 1px solid var(--border);
+    margin-bottom: 16px;
+    width: 100%;
+  }
+
+  .treemap-owner-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .treemap-owner-name {
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .treemap-owner-total {
+    font-size: 16px;
+    color: var(--muted);
+  }
+
+  .treemap-owner-total-value {
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .tree {
+    position: relative;
+    width: 100%;
+    height: clamp(360px, 52vw, 520px);
+  }
+
+  .tree-box {
+    position: absolute;
+    padding: 1px;
+    container-type: size;
+    text-decoration: none;
+  }
+
+  .tree-box span {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 6px;
+    padding: 6px 8px;
+    color: #fff;
+  }
+
+  .tree-box:hover span, .tree-box:focus-visible span { filter: brightness(1.12); }
+  .tree-box strong { font-size: 13px; font-weight: 500; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tree-box em { font-style: normal; font-size: 12px; line-height: 16px; opacity: .85; font-variant-numeric: tabular-nums; }
+
+  @container (max-height: 44px) { .tree-box span { padding: 2px 6px; justify-content: center; } .tree-box em { display: none; } }
+  @container (max-width: 48px) { .tree-box span { padding: 0; border-radius: 2px; } .tree-box span strong, .tree-box span em { display: none; } }
+  @container (max-height: 18px) { .tree-box span strong { display: none; } }
+
+  .treemap-empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--muted);
+    background: var(--bg);
+    border-radius: var(--radius);
+    border: 1px dashed var(--border);
+  }
+
+  .treemap-empty-state-icon {
+    font-size: 32px;
+    margin-bottom: 12px;
+  }
+
+  .treemap-empty-state-text {
+    font-size: 14px;
+  }
+
+  @media (max-width: 768px) {
+    .treemap-owner-header {
+      flex-direction: column;
+      gap: 8px;
+    }
+
+  }
+
+  @media (max-width: 480px) {
+    .treemap-owner-card {
+      padding: 16px;
+    }
+  }
+</style>
+
+<!-- Treemaps by Owner -->
+{% if treemap_data %}
+  {% for owner, treemap in treemap_data.items() %}
+    <div class="treemap-owner-card">
+      <!-- Owner Header -->
+      <div class="treemap-owner-header">
+        <div>
+          <div class="treemap-owner-name">{{ owner }}</div>
+          <div class="treemap-owner-total">
+            Total
+            <span class="treemap-owner-total-value">
+              {% if base_currency == 'USD' %}${% elif base_currency == 'EUR' %}€{% elif base_currency == 'GBP' %}£{% endif %}{{ '{:,.0f}'.format(treemap.total) }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Treemap Visualization -->
+      {% if treemap.rectangles %}
+        <div class="tree">
+          {% for rect in treemap.rectangles %}
+          <a class="tree-box" href="{{ rect.url }}"
+             style="left:{{ '%.2f'|format(rect.x / treemap.width * 100) }}%;top:{{ '%.2f'|format(rect.y / treemap.height * 100) }}%;width:{{ '%.2f'|format(rect.width / treemap.width * 100) }}%;height:{{ '%.2f'|format(rect.height / treemap.height * 100) }}%;"
+             title="{{ rect.name }}, {{ '{:.1f}'.format(rect.percentage) }}%" aria-label="{{ rect.name }}, {{ '{:.1f}'.format(rect.percentage) }}%">
+            <span style="background:{{ rect.color }}"><strong>{{ rect.name }}</strong><em>{{ '{:.1f}'.format(rect.percentage) }}%</em></span>
+          </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <!-- Empty State -->
+        <div class="treemap-empty-state">
+              <div class="treemap-empty-state-text">No assets in portfolio</div>
+        </div>
+      {% endif %}
+    </div>
+  {% endfor %}
+{% else %}
+  <!-- No Data -->
+  <div style="text-align: center; padding: 60px 20px;">
+    <div style="font-size: 16px; color: var(--muted);">No portfolio data available</div>
+  </div>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Financial advisor summary — MyMoneyManager{% endblock %}
+{% block content %}
+{% import "_report.html" as report %}
+{% set sym = base_currency|currency_symbol %}
+{% set who = 'The household' if selected_owner == 'Everyone' else selected_owner %}
+
+{% call report.header('Financial advisor summary', who ~ ': everything held, by type') %}{% endcall %}
+
+{% call report.summary('Total held', report.money(sym, breakdown.total)) %}
+{{ report.mix(breakdown, sym) }}
+{% endcall %}
+
+{% for title, holdings in [('Stocks', stocks), ('ETFs', etfs)] %}
+{% call report.card(title) %}
+{% if holdings %}
+  <table class="flat">
+    <thead><tr><th>Holding</th><th class="hide-sm">Platforms</th><th class="r">Shares</th><th class="r">Value</th></tr></thead>
+    <tbody>
+      {% for symbol, h in holdings|dictsort %}
+      <tr><td><b>{{ symbol }}</b><div class="cell-note">{{ h.description }}</div></td><td class="hide-sm">{{ h.platforms|join(', ') }}</td>
+          <td class="r">{{ h.shares }}</td><td class="r">{{ report.money(sym, h.total_value) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% else %}<p class="na">None.</p>{% endif %}
+{% endcall %}
+{% endfor %}
+
+{% call report.card('Cash and savings') %}
+{% if cash %}
+  <table class="flat">
+    <thead><tr><th>Institution</th><th>Owner</th><th class="r">Balance</th></tr></thead>
+    <tbody>
+      {% for a in cash %}<tr><td>{{ a.institution }}</td><td>{{ a.owner }}</td><td class="r">{{ a.currency|currency_symbol }}{{ a.balance|currency_fmt }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+{% else %}<p class="na">None.</p>{% endif %}
+{% endcall %}
+
+{% call report.card('Properties') %}
+{% if properties %}
+  <table class="flat">
+    <thead><tr><th>Property</th><th class="hide-sm">Bought</th><th class="r hide-sm">Price paid</th><th class="r">Value now</th></tr></thead>
+    <tbody>
+      {% for p in properties %}<tr><td>{{ p.name }}</td><td class="hide-sm">{{ p.purchase_date.strftime('%B %Y') }}</td>
+        <td class="r hide-sm">{{ report.money(p.currency|currency_symbol, p.purchase_price) }}</td><td class="r">{{ report.money(p.currency|currency_symbol, p.current_value) }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+{% else %}<p class="na">None.</p>{% endif %}
+{% endcall %}
+
+{% call report.card('Pensions') %}
+{% if pensions %}
+  <table class="flat">
+    <thead><tr><th>Provider</th><th>Owner</th><th class="r">Pot</th><th class="r hide-sm">Yearly contribution</th></tr></thead>
+    <tbody>
+      {% for p in pensions %}<tr><td>{{ p.provider }}</td><td>{{ p.owner }}</td><td class="r">{{ report.money(p.currency|currency_symbol, p.pot_value) }}</td>
+        <td class="r hide-sm">{{ report.money(p.currency|currency_symbol, p.annual_contribution) }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+{% else %}<p class="na">None.</p>{% endif %}
+{% endcall %}
+
+{% call report.card('Vested RSUs') %}
+{% if granted_rsus %}
+  <table class="flat">
+    <thead><tr><th>Symbol</th><th>Granted</th><th class="r">Shares</th><th class="r">Price at grant</th></tr></thead>
+    <tbody>
+      {% for r in granted_rsus %}<tr><td>{{ r.symbol }}</td><td>{{ r.date.strftime('%d %b %Y') }}</td><td class="r">{{ r.shares }}</td>
+        <td class="r">{{ r.currency|currency_symbol }}{{ r.purchase_price }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+{% else %}<p class="na">None.</p>{% endif %}
+{% endcall %}
+{% endblock %}

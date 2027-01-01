@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — MyMoneyManager{% endblock %}
+{% block content %}
+{% import "_optional.html" as optional %}
+<div class="page-header">
+  <div>
+    <div class="page-title">{{ title }}</div>
+    <div class="page-sub">Cash and savings accounts</div>
+  </div>
+  <a href="{{ url_for('cash.index') }}" class="btn btn-secondary">← Back to Cash</a>
+</div>
+
+<div class="form-wrap">
+  <form method="post" action="{{ action }}">
+    {{ csrf_field() }}
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="owner">Owner</label>
+        <select class="form-control" id="owner" name="owner" required>
+          {% for owner in owners %}
+            <option value="{{ owner }}" {{ 'selected' if form.get('owner') == owner }}>{{ owner }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="institution">Institution</label>
+        <input class="form-control" id="institution" name="institution" type="text"
+               placeholder="e.g. Bunq" value="{{ form.get('institution', '') }}" required>
+      </div>
+    </div>
+
+    <div class="form-row-3">
+      <div class="form-group">
+        <label class="form-label" for="currency">Currency</label>
+        <select class="form-control" id="currency" name="currency" required>
+          {% for ccy in currencies %}
+            <option value="{{ ccy }}" {{ 'selected' if form.get('currency') == ccy }}>{{ ccy }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="balance">Balance</label>
+        <input class="form-control" id="balance" name="balance" type="number"
+               step="0.01" min="0" placeholder="0.00"
+               value="{{ form.get('balance', '') }}" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="apr">APR (%)</label>
+        <input class="form-control" id="apr" name="apr" type="number"
+               step="0.01" min="0" placeholder="0.00"
+               value="{{ form.get('apr', '0.00') }}" required>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="account_type">Account type</label>
+        <select class="form-control" id="account_type" name="account_type" required onchange="toggleMaturityDate()">
+          {% for atype in account_types %}
+            <option value="{{ atype }}" {{ 'selected' if form.get('account_type') == atype }}>{{ atype }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group" id="maturity_date_group" style="display:none;">
+        <label class="form-label" for="maturity_date">Maturity date</label>
+        <input class="form-control" id="maturity_date" name="maturity_date" type="date"
+               value="{{ form.get('maturity_date', '') }}">
+      </div>
+    </div>
+
+    <div class="form-group" style="max-width:240px">
+      <label class="form-label" for="date_updated">Date updated</label>
+      <input class="form-control" id="date_updated" name="date_updated" type="date"
+             value="{{ form.get('date_updated', '') }}" required>
+    </div>
+
+    {{ optional.inputs(optional_specs.cash, form) }}
+    <div class="form-actions" style="display: flex; justify-content: space-between; align-items: center;">
+      <div style="display: flex; gap: 12px;">
+        <button type="submit" class="btn btn-primary">Save account</button>
+        <a href="{{ url_for('cash.index') }}" class="btn btn-secondary">Cancel</a>
+      </div>
+      {% if account is defined and account is not none %}
+      <button type="submit" form="delete-cash-account" class="btn btn-danger" onclick="return confirm('Delete this cash account?')">Delete</button>
+      {% endif %}
+    </div>
+  </form>
+  {% if account is defined and account is not none %}
+  <form id="delete-cash-account" method="post" action="{{ url_for('cash.delete', account_id=account.id) }}" style="display:none;">
+    {{ csrf_field() }}
+  </form>
+  {% endif %}
+</div>
+
+<script>
+function toggleMaturityDate() {
+  const accountType = document.getElementById('account_type').value;
+  const maturityDateGroup = document.getElementById('maturity_date_group');
+  const maturityDateInput = document.getElementById('maturity_date');
+
+  if (accountType === 'Deposit') {
+    maturityDateGroup.style.display = 'block';
+    maturityDateInput.required = true;
+  } else {
+    maturityDateGroup.style.display = 'none';
+    maturityDateInput.required = false;
+    maturityDateInput.value = '';
+  }
+}
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', toggleMaturityDate);
+</script>
+{% endblock %}

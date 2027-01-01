@@ -1,0 +1,14 @@
+services:
+  web:
+    build: .
+    container_name: mymoneymanager2027
+    ports:
+      - "5051:5051"
+    volumes:
+      - ./data:/app/data
+      - ./config:/app/config
+      - ./reports:/app/reports
+    environment:
+      FLASK_SECRET_KEY: ${FLASK_SECRET_KEY:?Set FLASK_SECRET_KEY to a long random string (e.g. openssl rand -hex 32)}
+      FLASK_DEBUG: "0"
+    restart: unless-stopped

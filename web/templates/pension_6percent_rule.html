@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}6% pension rule — MyMoneyManager{% endblock %}
+{% block content %}
+{% import "_report.html" as report %}
+{% set sym = base_currency|currency_symbol %}
+
+{% call report.header('6% pension rule', 'How long each pot lasts if 6% of it is taken every year') %}
+<a href="{{ url_for('pensions.index') }}" class="btn btn-secondary">Pensions</a>
+{% endcall %}
+
+<details class="more">
+  <summary>How this is worked out</summary>
+  <p>Each year 6% of the starting pot is withdrawn and what remains grows by 5%. “With inflation” raises the
+  withdrawal by {{ inflation_rate }}% a year so it keeps the same buying power. The retirement column grows
+  today’s pot and contributions at 5% a year until the retirement date. Because 6% of any pot lasts the same number of years, the outlook depends on when withdrawals start: a pot is
+  sustainable if it lasts to the target age set in Settings. Real returns will differ.</p>
+</details>
+
+{% set pots = analysis.values()|selectattr('total_pension')|list %}
+{% if pots %}
+{% set today_total = pots|sum(attribute='total_pension') %}
+{% set later_total = 0 %}
+{% set per_month = 0 %}
+{% set ns = namespace(later=0, month=0) %}
+{% for d in pots %}
+  {% set ns.later = ns.later + (d.predicted_pension or d.total_pension) %}
+  {% set ns.month = ns.month + (d.predicted_monthly_withdrawal or d.monthly_withdrawal) %}
+{% endfor %}
+{{ report.summary('Household pension pots today', report.money(sym, today_total), [
+     ('At retirement', report.money(sym, ns.later), ''),
+     ('Per month at retirement', report.money(sym, ns.month), '')]) }}
+{% endif %}
+
+<div class="report-grid">
+{% for owner in owner_order %}
+  {% set d = analysis[owner] %}
+  <section class="dash-card">
+    <h2>{{ owner }}{% if d.total_pension > 0 and d.lasts_to_age %}<small class="{{ 'gain' if d.is_sustainable else 'loss' }}">{{ 'Sustainable' if d.is_sustainable else 'At risk' }} for age {{ d.target_age }}</small>{% endif %}</h2>
+    {% if d.total_pension > 0 %}
+    {% if d.lasts_to_age %}
+    {% set end = [d.lasts_to_age, d.target_age]|max + 2 %}
+    {% set span = [end - d.age_now, 1]|max %}
+    {% set from = (d.start_age - d.age_now) / span * 100 %}
+    <div class="timeline" role="img" aria-label="Withdrawals from age {{ d.start_age }} last to age {{ d.lasts_to_age }}, against a target of {{ d.target_age }}">
+      <i class="saving" style="left:0;width:{{ from|round(1) }}%"></i>
+      <i class="lasting {{ 'gain' if d.is_sustainable else 'loss' }}" style="left:{{ from|round(1) }}%;width:{{ ((d.lasts_to_age - d.start_age) / span * 100)|round(1) }}%"></i>
+      <em style="left:{{ ((d.target_age - d.age_now) / span * 100)|round(1) }}%"></em>
+    </div>
+    <div class="cell-note">Age {{ d.age_now }} today · withdrawals from {{ d.start_age }} last to {{ d.lasts_to_age }}, with inflation · the line marks {{ d.target_age }}</div>
+    {% endif %}
+    <div class="set-scroll mt-16">
+    <table class="flat">
+      <thead><tr><th></th><th class="r">Today</th><th class="r">At retirement</th></tr></thead>
+      <tbody>
+        <tr><td>Pot</td><td class="r">{{ report.money(sym, d.total_pension) }}</td>
+            <td class="r">{{ report.money(sym, d.predicted_pension) if d.predicted_pension else '—' }}</td></tr>
+        <tr><td>Per year</td><td class="r">{{ report.money(sym, d.annual_withdrawal) }}</td>
+            <td class="r">{{ report.money(sym, d.predicted_annual_withdrawal) if d.predicted_annual_withdrawal else '—' }}</td></tr>
+        <tr><td>Per month</td><td class="r">{{ report.money(sym, d.monthly_withdrawal) }}</td>
+            <td class="r">{{ report.money(sym, d.predicted_monthly_withdrawal) if d.predicted_monthly_withdrawal else '—' }}</td></tr>
+        <tr><td>Per year, in today’s money</td><td class="r">{{ report.money(sym, d.annual_withdrawal) }}</td>
+            <td class="r">{{ report.money(sym, d.predicted_annual_withdrawal_real) if d.predicted_annual_withdrawal_real else '—' }}</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <dl class="stats">
+      <div><dt>Today’s pot lasts</dt><dd>{{ d.years_until_depletion }} years</dd></div>
+      <div><dt>With inflation</dt><dd>{{ d.years_until_depletion_inflation }} years</dd></div>
+      <div><dt>Retirement</dt><dd>{{ d.retirement_date.strftime('%b %Y') if d.retirement_date else 'Not set' }}</dd></div>
+    </dl>
+    <div class="set-scroll mt-16">
+    <table class="flat">
+      <thead><tr><th>Provider</th><th class="r">Pot</th><th class="r">Yearly contribution</th></tr></thead>
+      <tbody>
+        {% for p in d.pensions %}
+        <tr><td>{{ p.provider }}</td><td class="r">{{ report.money(sym, p.pot_value) }}</td><td class="r">{{ report.money(sym, p.annual_contribution) }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}
+    <p class="na">No pension recorded.</p>
+    {% endif %}
+  </section>
+{% endfor %}
+</div>
+{% endblock %}

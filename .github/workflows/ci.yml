@@ -1,0 +1,147 @@
+name: CI/CD Pipeline
+
+# Changes that only touch documentation do not affect the tests or the image.
+# CHANGELOG.md is not ignored: the app shows it.
+on:
+  push:
+    branches: [ main, develop ]
+    paths-ignore:
+      - 'docs/**'
+      - 'CLAUDE.md'
+      - '.github/CI-CD-GUIDE.md'
+  pull_request:
+    branches: [ main, develop ]
+    paths-ignore:
+      - 'docs/**'
+      - 'CLAUDE.md'
+      - '.github/CI-CD-GUIDE.md'
+
+# A newer push to a pull request replaces its run. Runs on a branch queue, so two
+# never raise the version number at once.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_VERSION: "3.14"  # the version in the Dockerfile
+  REGISTRY: ghcr.io
+
+jobs:
+  quality:
+    name: Lint and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
+          cache-dependency-path: requirements*.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt bandit
+
+      - name: Lint
+        run: python -m pylint mymoney/ web/ --fail-under=10.0
+
+      - name: Test
+        run: python -m pytest
+
+      - name: Security scan (reports, does not block)
+        run: bandit -r mymoney/ web/ app.py app_scheduler.py -ll || true
+
+  # Build Docker Image
+  docker:
+    name: Build Docker Image
+    runs-on: ubuntu-latest
+    needs: [quality]
+    timeout-minutes: 30
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    permissions:
+      contents: write
+      packages: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Bump version
+        run: |
+          python << 'EOF'
+          import json
+          from pathlib import Path
+          from datetime import datetime
+
+          vfile = Path("version.json")
+
+          # Load current version
+          if vfile.exists():
+              with open(vfile) as f:
+                  v = json.load(f)
+          else:
+              v = {"year": 2026, "month": 1, "build": 0}
+
+          now = datetime.now()
+
+          # Reset build counter on month rollover, otherwise increment
+          if v.get("year") == now.year and v.get("month") == now.month:
+              v["build"] += 1
+          else:
+              v = {"year": now.year, "month": now.month, "build": 1}
+
+          # Write back
+          with open(vfile, "w") as f:
+              json.dump(v, f, indent=2)
+              f.write("\n")
+
+          print(f"✓ Version updated: {v['year']}.{v['month']:02d} Build {v['build']}")
+          EOF
+
+      - name: Commit version bump
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Actions"
+          git add version.json
+          git commit -m "Bump version [skip ci]" || echo "No changes to commit"
+          git push
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ github.repository }}
+          tags: |
+            type=raw,value=latest
+            type=ref,event=branch
+            type=sha,prefix={{branch}}-
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

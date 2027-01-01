@@ -1,0 +1,108 @@
+{# Shared pieces of the report pages. Every report is a header, one headline card
+   (summary) and then titled cards (card) holding the detail. #}
+
+{% macro header(title, sub) %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{{ title }}</h1>
+    <div class="page-sub">{{ sub }}</div>
+  </div>
+  {% if caller %}<div class="toolbar">{{ caller() }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro money(symbol, value, signed=false) -%}
+{{ '−' if value < 0 else ('+' if signed and value > 0 else '') }}{{ symbol }}{{ '{:,.0f}'.format(value|abs) }}
+{%- endmacro %}
+
+{# The headline card: one figure, a line about it, then facts and a picture from the caller. #}
+{% macro summary(label, value, facts=[]) %}
+<section class="dash-card summary">
+  <div class="figure-label">{{ label }}</div>
+  <div class="hero-value">{{ value }}</div>
+  {% if caller %}{{ caller() }}{% endif %}
+  {% if facts %}
+  <dl class="stats">
+    {% for name, figure, tone in facts %}<div><dt>{{ name }}</dt><dd class="{{ tone }}">{{ figure }}</dd></div>{% endfor %}
+  </dl>
+  {% endif %}
+</section>
+{% endmacro %}
+
+{% macro card(title, note='') %}
+<section class="dash-card">
+  <h2>{{ title }}{% if note %}<small>{{ note }}</small>{% endif %}</h2>
+  <div class="set-scroll">{{ caller() }}</div>
+</section>
+{% endmacro %}
+
+{# What a total is made of: one split bar and the amounts, in the dashboard's colours. #}
+{% macro mix(breakdown, symbol) %}
+{% set colors = {'Stocks':'#1d5fc4','ETFs':'#b83c94','Cash':'#0f8a5f','Property':'#b45309','Pensions':'#6d3fc0','Granted RSUs':'#c23b3b'} %}
+<div class="split mt-16" aria-hidden="true">
+  {% for kind, color in colors.items() %}{% if breakdown[kind].pct > 0 %}<i style="width:{{ breakdown[kind].pct }}%;background:{{ color }}"></i>{% endif %}{% endfor %}
+</div>
+<table class="mix">
+  <tbody>
+    {% for kind, color in colors.items() %}{% if breakdown[kind].pct > 0 %}
+    <tr><td><b style="background:{{ color }}"></b>{{ 'Vested RSUs' if kind == 'Granted RSUs' else kind }}</td>
+        <td class="r">{{ money(symbol, breakdown[kind].value) }}</td><td class="r">{{ '%.1f'|format(breakdown[kind].pct) }}%</td></tr>
+    {% endif %}{% endfor %}
+  </tbody>
+</table>
+{% endmacro %}
+
+{# A line over time inside a card, drawn by _chart_js.html. #}
+{% macro chart(label, x, y, symbol) %}
+{% if y|length > 1 %}
+<div class="mm-chart mt-16" tabindex="0" role="img" aria-label="{{ label }}" data-chart='{{ {"x": x, "y": y, "symbol": symbol}|tojson }}'></div>
+{% endif %}
+{% endmacro %}
+
+{# One row per period: what was there, what was bought, what the market did, what is there now.
+   The bar shows gains to the right of centre and losses to the left, on one scale. #}
+{% macro period_table(rows, symbol, first_heading, bought_heading='Bought') %}
+{% set biggest = [rows|map(attribute='change')|map('abs')|max, 1]|max %}
+<table class="flat">
+  <thead>
+    <tr>
+      <th>{{ first_heading }}</th>
+      <th class="r hide-sm">Start</th>
+      <th class="r hide-sm">{{ bought_heading }}</th>
+      <th class="r">Gain or loss</th>
+      <th class="hide-sm" aria-hidden="true"></th>
+      <th class="r">End</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      <td>{{ row.label }}{% if row.note %}<div class="cell-note">{{ row.note|join(' · ') }}</div>{% endif %}</td>
+      <td class="r hide-sm">{{ money(symbol, row.opening) }}</td>
+      <td class="r hide-sm">{{ money(symbol, row.bought) if row.bought else '—' }}</td>
+      <td class="r {{ 'gain' if row.change > 0 else ('loss' if row.change < 0 else '') }}">{{ money(symbol, row.change, true) }}</td>
+      <td class="change-cell hide-sm" aria-hidden="true">
+        <span class="change"><i class="{{ 'down' if row.change < 0 else 'up' }}" style="width:{{ (row.change|abs / biggest * 50)|round(1) }}%"></i></span>
+      </td>
+      <td class="r"><b>{{ money(symbol, row.closing) }}</b></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endmacro %}
+
+{# A ranked share list: name, value and a thin bar. #}
+{% macro share_list(title, rows, symbol, empty) %}
+<section class="dash-card">
+  <h2>{{ title }}</h2>
+  {% for row in rows %}
+  <div class="rank">
+    <span>{{ row.label }}</span>
+    <span>{{ money(symbol, row.value) }} · {{ '%.1f'|format(row.pct) }}%</span>
+    <span class="bar"><i style="width:{{ [row.pct, 100]|min }}%"></i></span>
+  </div>
+  {% else %}
+  <p class="na">{{ empty }}</p>
+  {% endfor %}
+</section>
+{% endmacro %}

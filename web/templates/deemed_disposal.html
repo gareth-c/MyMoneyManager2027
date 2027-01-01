@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Deemed disposal — MyMoneyManager{% endblock %}
+{% block content %}
+{% import "_report.html" as report %}
+{% set sym = base_ccy|currency_symbol %}
+{% set totals = portfolio_totals %}
+
+{% call report.header('Deemed disposal', 'Irish ETF tax at ' ~ deemed_disposal_tax_percentage ~ '% of gains, 7½ years after purchase') %}{% endcall %}
+
+{% set next_up = upcoming|sort(attribute='deemed_disposal_due_date')|first %}
+{% set years = {} %}
+{% for h in upcoming %}
+  {% set y = h.deemed_disposal_due_date.year %}
+  {% set _ = years.update({y: years.get(y, 0) + h.tax_amount}) %}
+{% endfor %}
+{% set biggest = ([totals.due_now_tax] + years.values()|list)|max %}
+{% call report.summary('Tax due now', report.money(sym, totals.due_now_tax), [
+     ('Next falls due', next_up.deemed_disposal_due_date.strftime('%b %Y') ~ ' · ' ~ next_up.symbol if next_up else 'Nothing upcoming', ''),
+     ('ETF value', report.money(sym, totals.total_market_value), ''),
+     ('Cost', report.money(sym, totals.total_cost_basis), '')]) %}
+<div class="figure-note">{{ totals.due_now_count }} lot{{ 's' if totals.due_now_count != 1 }} past the 7½ year mark</div>
+{% if biggest > 0 %}
+<div class="mt-16">
+  <div class="cell-note">Tax by the year it falls due, at today’s values</div>
+  {% if totals.due_now_tax > 0 %}<div class="hbar"><span>Now</span><i><b class="now" style="width:{{ (totals.due_now_tax / biggest * 100)|round(1) }}%"></b></i><span>{{ report.money(sym, totals.due_now_tax) }}</span></div>{% endif %}
+  {% for year in years|sort %}
+  <div class="hbar"><span>{{ year }}</span><i><b style="width:{{ (years[year] / biggest * 100)|round(1) }}%"></b></i><span>{{ report.money(sym, years[year]) }}</span></div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endcall %}
+
+{% set due = [] %}
+{% set later = [] %}
+{% for owner in owner_order %}
+  {% for h in holdings_by_owner.get(owner, []) %}
+    {% set _ = (due if h.deemed_disposal_required == 'Yes' else later).append((owner, h)) %}
+  {% endfor %}
+{% endfor %}
+
+{% for title, rows, date_heading in [('Due now', due, 'Bought'), ('Not yet due', later, 'Due on')] %}
+{% if rows %}
+{% call report.card(title) %}
+  <table class="flat">
+    <thead>
+      <tr><th>Holding</th><th>{{ date_heading }}</th><th class="r hide-sm">Shares</th><th class="r hide-sm">Cost</th>
+          <th class="r">Value</th><th class="r hide-sm">Gain or loss</th>{% if date_heading == 'Bought' %}<th class="r">Tax</th>{% endif %}</tr>
+    </thead>
+    <tbody>
+      {% for owner, h in rows|sort(attribute='1.deemed_disposal_due_date') %}
+      <tr>
+        <td><b>{{ h.symbol }}</b><div class="cell-note">{{ owner }} · {{ h.institution }}</div></td>
+        <td>{{ (h.purchase_date if date_heading == 'Bought' else h.deemed_disposal_due_date).strftime('%d %b %Y') }}</td>
+        <td class="r hide-sm">{{ h.total_shares }}</td>
+        <td class="r hide-sm">{{ report.money(sym, h.cost_basis) }}</td>
+        <td class="r">{{ report.money(sym, h.market_value) }}</td>
+        <td class="r hide-sm {{ 'gain' if h.unrealized_pl > 0 else ('loss' if h.unrealized_pl < 0 else '') }}">{{ report.money(sym, h.unrealized_pl, true) }}</td>
+        {% if date_heading == 'Bought' %}<td class="r">{{ report.money(sym, h.tax_amount) }}</td>{% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endcall %}
+{% endif %}
+{% endfor %}
+
+{% if totals.total_holdings > 0 %}
+{% call report.card('By owner') %}
+  <table class="flat">
+    <thead><tr><th>Owner</th><th class="r hide-sm">Cost</th><th class="r">Value</th><th class="r hide-sm">Gain or loss</th><th class="r">Tax</th></tr></thead>
+    <tbody>
+      {% for owner in owner_order if holdings_by_owner.get(owner) %}
+      {% set t = owner_totals[owner] %}
+      <tr><td>{{ owner }}</td><td class="r hide-sm">{{ report.money(sym, t.cost_basis) }}</td><td class="r">{{ report.money(sym, t.market_value) }}</td>
+          <td class="r hide-sm {{ 'gain' if t.unrealized_pl > 0 else ('loss' if t.unrealized_pl < 0 else '') }}">{{ report.money(sym, t.unrealized_pl, true) }}</td>
+          <td class="r">{{ report.money(sym, t.total_tax) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endcall %}
+{% else %}
+<p class="na">No ETF holdings.</p>
+{% endif %}
+{% endblock %}

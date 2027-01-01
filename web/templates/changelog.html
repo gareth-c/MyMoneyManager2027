@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}What’s new — MyMoneyManager{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">What’s new</h1>
+    <div class="page-sub">You are on version {{ app_version.label }}</div>
+  </div>
+</div>
+
+{% for release in releases %}
+<details class="dash-card release" {% if loop.first %}open{% endif %}>
+  <summary>
+    <h2>{{ release.date.strftime('%d %b %Y') }}</h2>
+    <span class="release-counts">
+      {% for name, items in release.groups.items() %}{{ items|length }} {{ name|lower }}{{ ' · ' if not loop.last }}{% endfor %}
+    </span>
+    {% if release.summary %}<p>{{ release.summary }}</p>{% endif %}
+  </summary>
+  {% for name, items in release.groups.items() %}
+  <h3>{{ name }}</h3>
+  <ul>{% for item in items %}<li>{{ item }}</li>{% endfor %}</ul>
+  {% endfor %}
+</details>
+{% else %}
+<p class="page-sub">No releases have been recorded yet.</p>
+{% endfor %}
+{% endblock %}

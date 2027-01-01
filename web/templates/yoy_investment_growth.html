@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Year-on-year growth — MyMoneyManager{% endblock %}
+{% block content %}
+{% import "_report.html" as report %}
+{% set sym = base_ccy|currency_symbol %}
+
+{% call report.header('Year-on-year growth', ('The household' if selected_owner == 'Everyone' else selected_owner) ~ ': what was bought and what the market did, each year') %}{% endcall %}
+
+{% set totals = {} %}
+{% for items in selected_data.values() %}
+  {% for item in items %}{% set _ = totals.update({item.year: totals.get(item.year, 0) + item.closing_balance}) %}{% endfor %}
+{% endfor %}
+{% set years = totals|sort %}
+{% if years %}
+{% set latest = years|list|last %}
+{% call report.summary('Value at the end of ' ~ latest ~ ', so far', report.money(sym, totals[latest])) %}
+<div class="figure-note">Stocks, ETFs and vested RSUs by year</div>
+{% set values = [] %}
+{% for y in years %}{% set _ = values.append(totals[y]) %}{% endfor %}
+{{ report.chart('Value at the end of each year', years|map('string')|list, values, sym) }}
+{% endcall %}
+{% endif %}
+
+{% for type, title, bought in [('Stocks', 'Stocks', 'Bought'), ('ETFs', 'ETFs', 'Bought'), ('Granted RSUs', 'Vested RSUs', 'Granted')] %}
+  {% set rows = [] %}
+  {% for item in selected_data.get(type, []) %}
+    {% set note = [] %}
+    {% for line in item.insights %}{% if line.startswith('Best') or line.startswith('Worst') %}{% set _ = note.append(line) %}{% endif %}{% endfor %}
+    {% set _ = rows.append({'label': item.year, 'opening': item.opening_balance, 'bought': item.purchases,
+                            'change': item.growth, 'closing': item.closing_balance, 'note': note}) %}
+  {% endfor %}
+  {% call report.card(title) %}
+  {% if rows %}
+  {{ report.period_table(rows, sym, 'Year', bought) }}
+  {% else %}
+  <p class="na">None.</p>
+  {% endif %}
+  {% endcall %}
+{% endfor %}
+{% endblock %}

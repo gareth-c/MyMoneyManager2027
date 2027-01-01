@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% import "_detail.html" as detail %}
+{% block title %}{{ asset.symbol }} — MyMoneyManager{% endblock %}
+{% block content %}
+{% set list_url = url_for('investments.etfs') if asset.asset_type == 'E' else url_for('investments.stocks') %}
+{% set ccy = asset.currency|currency_symbol %}
+{% set kind = {'S': 'Stock', 'E': 'ETF', 'R': 'RSU'}.get(asset.asset_type, asset.asset_type) %}
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+  <a href="{{ list_url }}">{{ 'ETFs' if asset.asset_type == 'E' else 'Stocks' }}</a>
+  <span class="breadcrumb-sep">›</span><span>{{ asset.symbol }}</span>
+</nav>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{{ asset.symbol }}</h1>
+    <div class="page-sub">{{ asset.description }}</div>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('investments.edit', asset_id=asset.id) }}" class="btn btn-primary">Edit</a>
+    <form method="post" action="{{ url_for('investments.delete', asset_id=asset.id) }}"
+          onsubmit="return confirm('Delete this investment lot?');">
+      {{ csrf_field() }}
+      <button type="submit" class="btn btn-danger">Delete</button>
+    </form>
+  </div>
+</div>
+
+{% set cost = asset.shares * asset.purchase_price %}
+<div class="figures">
+  {% if current_value is not none %}
+    {% set growth = current_value - cost %}
+    {% set rate = fx_rate or 1 %}
+    {{ detail.figure('Value today', ccy ~ '{:,.2f}'.format(current_value),
+                     (base_ccy|currency_symbol) ~ '{:,.2f}'.format(current_value * rate) if base_ccy != asset.currency else '') }}
+    {{ detail.figure('Gain or loss', ('+' if growth >= 0 else '−') ~ ccy ~ '{:,.2f}'.format(growth|abs),
+                     ('{:+.1f}%'.format(growth / cost * 100)) if cost > 0 else '', 'gain' if growth >= 0 else 'loss') }}
+  {% else %}
+    {{ detail.figure('Value today', '—', 'No price available') }}
+  {% endif %}
+  {{ detail.figure('Total cost', ccy ~ '{:,.2f}'.format(cost), '{} shares at {}{:,.2f}'.format(asset.shares, ccy, asset.purchase_price)) }}
+</div>
+
+<dl class="facts">
+  <div><dt>Owner</dt><dd>{{ asset.owner }}</dd></div>
+  <div><dt>Bought</dt><dd>{{ asset.date.strftime('%d %b %Y') }}</dd></div>
+  <div><dt>Type</dt><dd>{{ kind }}</dd></div>
+  <div><dt>Exchange</dt><dd>{{ asset.exchange }}</dd></div>
+  <div><dt>Platform</dt><dd>{{ asset.platform }}</dd></div>
+  <div><dt>Currency</dt><dd>{{ asset.currency }}</dd></div>
+</dl>
+
+{% if chart_labels %}
+  {{ detail.line_chart('Price history', chart_prices, chart_labels[0][:7], chart_labels[-1][:7], ccy, chart_labels) }}
+{% endif %}
+
+{% if yoy_labels %}
+<section class="detail-block">
+  <h2>Year by year</h2>
+  <div class="table-wrap ledger-plain">
+    <table>
+      <thead><tr><th>Year</th><th class="r">Year-end price</th><th class="r">Change</th></tr></thead>
+      <tbody>
+        {% for label in yoy_labels %}
+        {% set change = yoy_pct[loop.index0] %}
+        <tr>
+          <td>{{ label }}</td>
+          <td class="r">{{ ccy }}{{ '{:,.2f}'.format(yoy_prices[loop.index0]) }}</td>
+          <td class="r {{ 'gain' if change > 0 else 'loss' if change < 0 else '' }}">{{ '{:+}%'.format(change) if change != 0 else '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

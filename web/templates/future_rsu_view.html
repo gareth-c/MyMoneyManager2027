@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% import "_detail.html" as detail %}
+{% block title %}{{ rsu.symbol }} grant — MyMoneyManager{% endblock %}
+{% block content %}
+{% set sym = base_ccy|currency_symbol %}
+{% set ccy = rsu.currency|currency_symbol %}
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+  <a href="{{ url_for('future_rsus.index') }}">Future RSUs</a>
+  <span class="breadcrumb-sep">›</span><span>{{ rsu.symbol }}</span>
+</nav>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{{ rsu.symbol }} grant</h1>
+    <div class="page-sub">{{ rsu.owner }} · {{ rsu.description }}</div>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('future_rsus.edit', rsu_id=rsu.id) }}" class="btn btn-primary">Edit</a>
+    <form method="post" action="{{ url_for('future_rsus.mark_vested', rsu_id=rsu.id) }}"
+          onsubmit="return confirm('Mark this grant as vested? It moves to your stock holdings.');">
+      {{ csrf_field() }}
+      <button type="submit" class="btn btn-secondary">Mark as vested</button>
+    </form>
+    <form method="post" action="{{ url_for('future_rsus.delete', rsu_id=rsu.id) }}"
+          onsubmit="return confirm('Delete this RSU grant?');">
+      {{ csrf_field() }}
+      <button type="submit" class="btn btn-danger">Delete</button>
+    </form>
+  </div>
+</div>
+
+<div class="figures">
+  {{ detail.figure('Value today', sym ~ '{:,.0f}'.format(current_value) if current_value is not none else '—', 'Before tax') }}
+  {% if pl is not none %}
+    {{ detail.figure('Gain or loss', ('+' if pl >= 0 else '−') ~ sym ~ '{:,.0f}'.format(pl|abs), 'Since grant', 'gain' if pl >= 0 else 'loss') }}
+  {% endif %}
+  {{ detail.figure('Vests', rsu.vesting_date.strftime('%d %b %Y'),
+                   '{:,} days to go'.format(days_to_vesting) if days_to_vesting > 0 else 'Ready to mark as vested') }}
+</div>
+
+<dl class="facts">
+  <div><dt>Shares</dt><dd>{{ '{:,.0f}'.format(rsu.shares) }}</dd></div>
+  <div><dt>Grant price</dt><dd>{{ ccy }}{{ '{:,.2f}'.format(rsu.grant_price) }}</dd></div>
+  <div><dt>Grant value</dt><dd>{{ ccy }}{{ '{:,.0f}'.format(rsu.shares * rsu.grant_price) }}</dd></div>
+  <div><dt>Granted</dt><dd>{{ rsu.grant_date.strftime('%d %b %Y') }}</dd></div>
+  <div><dt>Exchange</dt><dd>{{ rsu.exchange }}</dd></div>
+  <div><dt>Platform</dt><dd>{{ rsu.platform }}</dd></div>
+</dl>
+
+{% if days_to_vesting > 0 %}
+  {{ detail.line_chart('Projected value until vesting, at 5% a year', projected_values, 'Today', rsu.vesting_date.strftime('%b %Y'), sym) }}
+{% endif %}
+{% endblock %}

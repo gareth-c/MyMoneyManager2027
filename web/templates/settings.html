@@ -1,0 +1,592 @@
+{% extends "base.html" %}
+{% block title %}Settings — MyMoneyManager{% endblock %}
+{% block content %}
+{% import "_optional.html" as optional %}
+<div class="page-header">
+  <div>
+    <div class="page-title">Settings</div>
+    <div class="page-sub">Application configuration</div>
+  </div>
+</div>
+
+<style>
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--border);margin-bottom:24px;}
+.settings-nav-item{padding:8px 12px;border:0;background:none;color:var(--muted);font:inherit;cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent;}
+.settings-nav-item:hover{color:var(--text);}
+.settings-nav-item.active{color:var(--text);font-weight:500;border-bottom-color:var(--accent);}
+.settings-nav-item.warn{color:#92400e;}
+.settings-content{display:none;max-width:960px;}
+.settings-content.active{display:block;}
+.set-card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-bottom:16px;min-width:0;}
+.set-card h2,.set-card h3{font-size:16px;font-weight:500;margin-bottom:4px;}
+.set-card .hint,.hint{font-size:13px;color:var(--muted);margin:4px 0 16px;}
+.set-card .form-control~.hint{margin-bottom:0;}
+.set-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;}
+.set-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;}
+.set-scroll{overflow-x:auto;}
+.note{border:1px solid #f59e0b;background:#fffbeb;color:#92400e;border-radius:8px;padding:12px 16px;font-size:13px;}
+.status-ok{color:var(--gain);} .status-bad{color:var(--loss);} .status-wait{color:var(--muted);}
+</style>
+
+<div>
+  <div class="tabs">
+    <button type="button" class="settings-nav-item active" onclick="switchSection(event, 'config')">Configuration</button>
+    <button type="button" class="settings-nav-item" onclick="switchSection(event, 'users')">Users</button>
+    {% if orphaned_owners %}<button type="button" class="settings-nav-item warn" onclick="switchSection(event, 'orphaned-owners')">Orphaned owners</button>{% endif %}
+    <button type="button" class="settings-nav-item" onclick="switchSection(event, 'backups')">Backups</button>
+    <button type="button" class="settings-nav-item" onclick="switchSection(event, 'data')">Data</button>
+    <button type="button" class="settings-nav-item" onclick="switchSection(event, 'tasks')">Scheduled tasks</button>
+  </div>
+
+  <!-- Main Content -->
+  <div style="width: 100%; min-width: 0;">
+    <!-- SECTION 1: Configuration -->
+    <div id="config" class="settings-content active">
+      <form method="post" class="set-card">
+        {{ csrf_field() }}
+      <!-- Base currency -->
+      <div class="form-group">
+        <label class="form-label">Base currency</label>
+        <select name="base_currency" class="form-control" required>
+          <option value="">Select a currency...</option>
+          {% for ccy in currencies %}
+            <option value="{{ ccy }}" {% if ccy == base_currency %}selected{% endif %}>
+              {{ ccy }}
+            </option>
+          {% endfor %}
+        </select>
+        <div class="hint">
+          Currency used to standardise all net worth figures. Changes take effect on next report generation.
+        </div>
+      </div>
+
+      <!-- Tax Rates -->
+      <div style="margin-top:32px;padding-top:24px;border-top:1px solid var(--border);">
+        <h3>Tax rates</h3>
+
+        <div class="form-group">
+          <label class="form-label">Marginal income tax rate (%)</label>
+          <input
+            type="number"
+            name="income_tax_percentage"
+            class="form-control"
+            value="{{ income_tax_percentage }}"
+            min="0"
+            max="100"
+            step="0.1"
+            placeholder="0"
+          />
+          <div class="hint">
+            Your marginal income tax rate (e.g., 37.5 for 37.5%). Used to calculate post-tax value of RSU grants when they vest.
+          </div>
+        </div>
+
+        <div class="form-group mt-4">
+          <label class="form-label">Capital gains tax rate (%)</label>
+          <input
+            type="number"
+            name="capital_gains_tax_percentage"
+            class="form-control"
+            value="{{ capital_gains_tax_percentage }}"
+            min="0"
+            max="100"
+            step="0.1"
+            placeholder="0"
+          />
+          <div class="hint">
+            Your capital gains tax rate (e.g., 20 for 20%). Used to calculate post-tax value of investment gains.
+          </div>
+        </div>
+
+        <div class="form-group mt-4">
+          <label class="form-label">Deemed disposal tax rate (%)</label>
+          <input
+            type="number"
+            name="deemed_disposal_tax_percentage"
+            class="form-control"
+            value="{{ deemed_disposal_tax_percentage }}"
+            min="0"
+            max="100"
+            step="0.1"
+            placeholder="0"
+          />
+          <div class="hint">
+            Your deemed disposal tax rate (e.g., 38 for 38%). Used to calculate annual tax liability on ETF gains in the Deemed Disposal report.
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="dirt_tax_percentage">DIRT rate (%)</label>
+          <input type="number" id="dirt_tax_percentage" name="dirt_tax_percentage" class="form-control" value="{{ dirt_tax_percentage }}" min="0" max="100" step="0.1"/>
+          <div class="hint">Tax on savings interest, used on the Cash page.</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="inflation_percentage">Inflation rate (%)</label>
+          <input type="number" id="inflation_percentage" name="inflation_percentage" class="form-control" value="{{ inflation_percentage }}" min="0" max="100" step="0.1"/>
+          <div class="hint">Used by the 6% pension rule report to show values in today’s money.</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pension_target_age">Pension should last to age</label>
+          <input type="number" id="pension_target_age" name="pension_target_age" class="form-control" value="{{ pension_target_age }}" min="0" max="100" step="1"/>
+          <div class="hint">Decides whether a pension is shown as sustainable.</div>
+        </div>
+      </div>
+
+      <!-- Form Actions -->
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Save configuration</button>
+        <a href="{{ url_for('main.index') }}" class="btn btn-secondary">Cancel</a>
+      </div>
+      </form>
+    </div>
+
+    <!-- SECTION 2: Users -->
+    <div id="users" class="settings-content">
+      <div class="set-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+          <div>
+            <h2>Users</h2>
+            <p class="hint">Add, edit, or remove users from the system.</p>
+          </div>
+          <button type="button" class="btn btn-primary" onclick="openAddUserModal()">Add user</button>
+        </div>
+
+        {% if users %}
+          <div class="set-scroll">
+            <table class="table-collapse">
+              <thead>
+                <tr class="bg-emerald-header">
+                  <th>Name</th>
+                  <th>Date of birth</th>
+                  <th>Retirement age</th>
+                  <th>Retirement date</th>
+                  <th>Role</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for user in users %}
+                  <tr class="border-bottom">
+                    <td>{{ user.name }}</td>
+                    <td>{{ user.date_of_birth.strftime('%Y-%m-%d') }}</td>
+                    <td>{{ user.retirement_age }}</td>
+                    <td>{{ user.retirement_date.strftime('%Y-%m-%d') }}</td>
+                    <td>
+                      {{ user.role }}
+                    </td>
+                    <td class="table-cell-right">
+                      <button type="button" class="btn btn-sm btn-secondary" onclick="openEditUserModal({{ user.name|tojson|forceescape }}, '{{ user.date_of_birth.strftime('%Y-%m-%d') }}', {{ user.retirement_age }}, '{{ user.role }}', {{ optional_dump(optional_specs.user, user)|tojson|forceescape }})">Edit</button>
+                      <form method="post" action="{{ url_for('settings.delete_user', name=user.name) }}" class="d-inline" onsubmit="return confirm({{ ('Delete user ' ~ user.name ~ '?')|tojson|forceescape }});">
+                        {{ csrf_field() }}
+                        <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                      </form>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div style="padding:40px;text-align:center;color:var(--muted);">
+            <p>No users found. Create one to get started.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- SECTION 3b: Orphaned Owners -->
+    {% if orphaned_owners %}
+    <div id="orphaned-owners" class="settings-content">
+      <div class="set-card">
+        <div style="margin-bottom:20px;">
+          <h2>Orphaned owners</h2>
+          <p class="hint">The following owners have data but are not configured in user management. You can import them or delete their data.</p>
+        </div>
+
+        <div class="set-scroll">
+          <table class="table-collapse">
+            <thead>
+              <tr style="background:#f9fafb;">
+                <th>Owner</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for owner in orphaned_owners %}
+                <tr class="border-bottom">
+                  <td>{{ owner }}</td>
+                  <td class="table-cell-right">
+                    <form method="post" action="{{ url_for('settings.import_owner', name=owner) }}" class="d-inline">
+                      {{ csrf_field() }}
+                      <button type="submit" class="btn btn-sm btn-success">Import</button>
+                    </form>
+                    <form method="post" action="{{ url_for('settings.delete_owner', name=owner) }}" class="d-inline" onsubmit="return confirm({{ ('Delete all data for owner ' ~ owner ~ '? This cannot be undone.')|tojson|forceescape }});">
+                      {{ csrf_field() }}
+                      <button type="submit" class="btn btn-sm btn-danger">Delete data</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- SECTION 4: Backups -->
+    <div id="backups" class="settings-content">
+      <!-- Backup Configuration -->
+      <div class="set-grid">
+        <!-- Schedule Section -->
+        <div class="set-card">
+          <h3>Backup schedule</h3>
+
+          <form method="post">
+            {{ csrf_field() }}
+            <div class="form-group">
+              <label class="form-label">Daily backup time</label>
+              <input
+                type="time"
+                name="backup_time"
+                class="form-control"
+                value="{{ backup_time }}"
+               
+              />
+              <div class="hint">
+                Backups will be created automatically at this time every day (in your local timezone).
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Maximum backups to keep</label>
+              <input
+                type="number"
+                name="backup_max_count"
+                class="form-control"
+                value="{{ backup_max_count }}"
+                min="1"
+                max="100"
+               
+              />
+              <div class="hint">
+                Older backups will be automatically deleted when this limit is reached.
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="margin-top:12px;width:100%;">Save backup settings</button>
+          </form>
+        </div>
+
+        <!-- Manual Backup Section -->
+        <div class="set-card">
+          <h3>Back up now</h3>
+
+          <form method="post" action="{{ url_for('settings.create_backup_manual') }}" style="display:flex;flex-direction:column;flex:1;">
+            {{ csrf_field() }}
+            <p style="font-size:12px;color:var(--muted);margin-bottom:12px;flex:1;">
+              Create an immediate backup of all data including price cache and net worth snapshots.
+            </p>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Create backup</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Backup History -->
+      <div class="set-card">
+      <h3>Backup history</h3>
+
+      {% if backups %}
+        <div class="set-scroll">
+          <table class="table-collapse">
+            <thead>
+              <tr class="bg-emerald-header">
+                <th>File name</th>
+                <th>Size</th>
+                <th>Created</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for backup in backups %}
+                <tr class="border-bottom">
+                  <td>{{ backup.filename }}</td>
+                  <td class="table-cell-right-muted">{{ backup.size }}</td>
+                  <td class="table-cell-right-muted">{{ backup.created }}</td>
+                  <td class="table-cell-right">
+                    <a href="{{ url_for('settings.download_backup', filename=backup.filename) }}" class="btn btn-sm btn-secondary" style="display:inline-block;padding:4px 8px;text-decoration:none;margin-right:4px;">Download</a>
+                    <form method="post" action="{{ url_for('settings.delete_backup', filename=backup.filename) }}" class="d-inline">
+                      {{ csrf_field() }}
+                      <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Delete this backup?');">Delete</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="text-muted-13">No backups found. Create one manually or wait for the scheduled backup to run.</p>
+      {% endif %}
+      </div>
+    </div>
+
+    <!-- SECTION 5: Data Management -->
+    <div id="data" class="settings-content">
+    <div class="set-grid">
+      <!-- Export Section -->
+      <div class="set-card">
+        <div class="mb-4">
+          <h3>Export data</h3>
+          <p class="hint">
+            Download your records as CSV files in a ZIP, to read elsewhere or move to another server.
+          </p>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <a href="{{ url_for('settings.export_data', cache='true') }}" class="btn btn-primary">
+            Export all (with cache)
+          </a>
+          <a href="{{ url_for('settings.export_data', cache='false') }}" class="btn btn-secondary">
+            Export data only
+          </a>
+        </div>
+
+        <div class="hint">
+          <strong>Includes:</strong> Config, assets, cash, properties, and optionally price history & snapshots.
+        </div>
+      </div>
+
+      <!-- Import Section -->
+      <div class="set-card">
+        <div class="mb-4">
+          <h3>Import data</h3>
+          <p class="hint">
+            Restore a backup, or import an export or a version 2 ZIP file.
+          </p>
+        </div>
+
+        <form method="post" action="{{ url_for('settings.import_data') }}" enctype="multipart/form-data">
+          {{ csrf_field() }}
+          <div class="form-group mb-3">
+            <input
+              type="file"
+              name="import_file"
+              class="form-control"
+              accept=".zip"
+              required
+              style="padding:8px;"
+            />
+          </div>
+
+          <div class="form-group mb-3">
+            <label class="checkbox-item">
+              <input
+                type="checkbox"
+                name="import_cache"
+                value="true"
+                checked
+              />
+              Import cached prices & snapshots
+            </label>
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">
+            Import data
+          </button>
+        </form>
+
+        <div class="hint">
+          <strong>Note:</strong> A backup replaces every record; CSV files replace the records they hold. Back up first.
+        </div>
+      </div>
+    </div>
+
+      <div class="note">Import overwrites existing data, so back up first. To move to another server, export here and import the ZIP there.</div>
+    </div>
+
+    <!-- SECTION 6: Scheduled Tasks -->
+    <div id="tasks" class="settings-content">
+    <h2 class="page-sub">Scheduled tasks</h2>
+    <div class="set-card set-scroll">
+      <table>
+        <thead>
+          <tr class="bg-emerald-header">
+            <th>Task</th>
+            <th>Schedule</th>
+            <th>Last run</th>
+            <th>Next run</th>
+            <th>Status</th>
+            <th class="table-cell-center-upper">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for job in scheduler_jobs %}
+            <tr class="border-bottom">
+              <td class="table-cell-pad-500">{{ job.name }}</td>
+              <td>{{ job.schedule }}</td>
+              <td style="padding:11px 14px;font-size:12px;">
+                {% if job.last_run %}
+                  <span class="text-detail">{{ job.last_run[:10] }} {{ job.last_run[11:16] }}</span>
+                {% else %}
+                  <span class="text-detail">—</span>
+                {% endif %}
+              </td>
+              <td style="padding:11px 14px;font-size:12px;">
+                <span class="text-detail">{{ job.next_run }}</span>
+              </td>
+              <td>
+                {% if job.status == 'success' %}<span class="status-ok">Succeeded</span>
+                {% elif job.status == 'error' %}<span class="status-bad">Failed</span>
+                {% else %}<span class="status-wait">Pending</span>{% endif %}
+              </td>
+              <td class="table-cell-center">
+                <form method="post" action="{{ url_for('settings.run_job_now') }}" class="d-inline">
+                  {{ csrf_field() }}
+                  <input type="hidden" name="job_name" value="{{ job.name }}" />
+                  <button type="submit" class="btn btn-sm btn-secondary">Run now</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+      <div style="font-size:12px;color:var(--muted);margin-top:12px;">
+        Tasks run automatically on the schedule shown above. All times are in UTC. Status shows the result of the last run.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function switchSection(event, sectionName) {
+  event.preventDefault();
+
+  // Hide all content sections
+  const contents = document.querySelectorAll('.settings-content');
+  contents.forEach(content => content.classList.remove('active'));
+
+  // Remove active class from all nav items
+  const navItems = document.querySelectorAll('.settings-nav-item');
+  navItems.forEach(item => item.classList.remove('active'));
+
+  // Show selected section and mark nav item as active
+  const activeSection = document.getElementById(sectionName);
+  activeSection.classList.add('active');
+  event.target.classList.add('active');
+}
+
+function openAddUserModal() {
+  document.getElementById('userModalTitle').textContent = 'Add user';
+  document.getElementById('userForm').reset();
+  document.getElementById('userForm').action = "{{ url_for('settings.create_user') }}";
+  document.getElementById('userModal').style.display = 'block';
+}
+
+function openEditUserModal(name, dob, retirementAge, role, details) {
+  document.getElementById('userModalTitle').textContent = 'Edit user';
+  const baseUrl = "{{ url_for('settings.edit_user', name='PLACEHOLDER') }}".replace('PLACEHOLDER', encodeURIComponent(name));
+  document.getElementById('userForm').action = baseUrl;
+  document.getElementById('userName').value = name;
+  document.getElementById('userDOB').value = dob;
+  document.getElementById('userRetirementAge').value = retirementAge;
+  document.getElementById('userRole').value = role;
+  Object.keys(details).forEach(function (key) {
+    document.getElementById('opt-' + key).value = details[key];
+  });
+  document.getElementById('userModal').style.display = 'block';
+}
+
+function closeUserModal() {
+  document.getElementById('userModal').style.display = 'none';
+}
+
+window.onclick = function(event) {
+  const modal = document.getElementById('userModal');
+  if (event.target === modal) {
+    modal.style.display = 'none';
+  }
+};
+
+// Links such as /settings#users open that section.
+(function () {
+  var wanted = location.hash.slice(1);
+  document.querySelectorAll('.settings-nav-item').forEach(function (item) {
+    if (wanted && item.getAttribute('onclick').indexOf("'" + wanted + "'") !== -1) { item.click(); }
+  });
+})();
+</script>
+
+<!-- Add/Edit User Modal -->
+<div id="userModal" style="display:none;position:fixed;z-index:1000;left:0;top:0;width:100%;height:100%;background-color:rgba(0,0,0,0.4);">
+  <div style="background-color:var(--white);margin:5vh auto;max-height:90vh;overflow-y:auto;padding:32px;border-radius:var(--radius);width:90%;max-width:500px;box-shadow:0 4px 20px rgba(0,0,0,0.15);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
+      <h2 id="userModalTitle" style="font-size:16px;font-weight:700;margin:0;">Add user</h2>
+      <button type="button" onclick="closeUserModal()" style="background:none;border:none;font-size:24px;cursor:pointer;color:var(--muted);">&times;</button>
+    </div>
+
+    <form id="userForm" method="post" class="flex-col-4">
+      {{ csrf_field() }}
+      <div class="form-group">
+        <label class="form-label">Name</label>
+        <input
+          id="userName"
+          type="text"
+          name="user_name"
+          class="form-control"
+          placeholder="Enter name"
+          required
+          maxlength="50"
+        />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Date of Birth</label>
+        <input
+          id="userDOB"
+          type="date"
+          name="user_dob"
+          class="form-control"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Retirement Age</label>
+        <input
+          id="userRetirementAge"
+          type="number"
+          name="user_retirement_age"
+          class="form-control"
+          placeholder="e.g., 67"
+          min="55"
+          max="80"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Role</label>
+        <select
+          id="userRole"
+          name="user_role"
+          class="form-control"
+          required
+        >
+          <option value="">Select a role...</option>
+          <option value="Parent">Parent</option>
+          <option value="Child">Child</option>
+        </select>
+      </div>
+
+      {{ optional.inputs(optional_specs.user, {}) }}
+
+      <div style="display:flex;gap:12px;margin-top:24px;">
+        <button type="submit" class="btn btn-primary">Save user</button>
+        <button type="button" class="btn btn-secondary" onclick="closeUserModal()">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}

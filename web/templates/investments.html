@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}{% if page_title %}{{ page_title }}{% else %}Investments{% endif %} — MyMoneyManager{% endblock %}
+{% block content %}
+{% import "_ledger.html" as ledger %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{% if page_title %}{{ page_title }}{% else %}Investments{% endif %}</h1>
+    <div class="page-sub">{{ total_holdings }} holding{{ 's' if total_holdings != 1 }}</div>
+  </div>
+  <div class="flex-row">
+    <a href="{{ url_for('investments.add') }}{% if request.args.get('owner') %}?owner={{ request.args.get('owner') }}{% endif %}" class="btn btn-primary" data-panel>Add lot</a>
+  </div>
+</div>
+
+<div id="list">
+
+{% if total_holdings > 0 %}
+{% set sym = base_ccy|currency_symbol %}
+{% macro signed(amount) %}<span class="{{ 'gain' if amount >= 0 else 'loss' }}">{{ '+' if amount >= 0 else '−' }}{{ base_ccy|currency_symbol }}{{ '{:,.0f}'.format(amount|abs) }}</span>{% endmacro %}
+{% macro percent(value) %}{% if value is none %}<span class="na">—</span>{% else %}<span class="{{ 'gain' if value >= 0 else 'loss' }}">{{ '+' if value >= 0 else '−' }}{{ '%.1f'|format(value|abs) }}%</span>{% endif %}{% endmacro %}
+
+{% set scale = [total_value, total_cost_basis]|max %}
+<section class="dash-card">
+  <div class="figure-label">Value today</div>
+  <div class="hero-value">{{ sym }}{{ '{:,.0f}'.format(total_value) }}</div>
+  <div class="figure-note">
+    {{ signed(total_pl) }}
+    {% if total_cost_basis > 0 %} ({{ percent((total_pl / total_cost_basis * 100)|float) }}){% endif %}
+    on {{ sym }}{{ '{:,.0f}'.format(total_cost_basis) }} invested
+  </div>
+  {% if scale > 0 %}
+  <div class="compare" aria-hidden="true">
+    <span>Invested</span><i><b style="width:{{ (total_cost_basis / scale * 100)|round(1) }}%"></b></i>
+    <span>Today</span><i><b class="{{ 'up' if total_pl >= 0 else 'down' }}" style="width:{{ (total_value / scale * 100)|round(1) }}%"></b></i>
+  </div>
+  {% endif %}
+</section>
+
+{% if by_symbol %}
+<section class="dash-card">
+  <h2>By symbol</h2>
+  <ul class="symbols">
+    <li class="symbols-head" aria-hidden="true"><span>Symbol and share</span><span>Price, 12 months</span><span>Value</span><span>Gain on cost</span></li>
+    {% for row in by_symbol %}
+    <li>
+      <span class="sym-name"><strong>{{ row.symbol }}</strong><em>{{ '%.1f'|format(row.share) }}%</em>
+        <i><b style="width:{{ (row.share / by_symbol[0].share * 100)|round(1) if by_symbol[0].share else 0 }}%"></b></i></span>
+      <span class="sym-trend">
+        {% if row.spark %}<svg viewBox="0 0 100 28" preserveAspectRatio="none" role="img" aria-label="{{ row.symbol }} price over 12 months" class="{{ 'up' if (row.year_pct or 0) >= 0 else 'down' }}"><polyline points="{{ row.spark }}"/></svg>{% endif %}
+        {{ percent(row.year_pct) }}
+      </span>
+      <span class="sym-value">{{ sym }}{{ '{:,.0f}'.format(row.value) }}</span>
+      <span class="sym-gain">{{ signed(row.gain) }}<small>{{ percent(row.gain_pct) }}</small></span>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% if institution_breakdown|length > 1 %}
+{% set platform_total = institution_breakdown.values()|map(attribute='value')|sum %}
+<section class="dash-card">
+  <h2>By platform</h2>
+  <table class="mix">
+    <tbody>
+      {% for platform in institution_breakdown|dictsort %}
+      <tr>
+        <td>{{ platform[0] }}
+          {% if platform_total > 0 %}<span class="share"><span class="bar"><i style="width:{{ (platform[1].value / platform_total * 100)|round|int }}%"></i></span>{{ (platform[1].value / platform_total * 100)|round|int }}%</span>{% endif %}</td>
+        <td class="r">{{ sym }}{{ '{:,.0f}'.format(platform[1].value) }}</td>
+        <td class="r">{{ signed(platform[1].growth) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+<h2 class="report-title">Every lot</h2>
+{% set mixed = false %}
+{% set kinds = [] %}
+{% for lots in grouped_holdings.values() %}{% for h in lots %}{% if h.source_type not in kinds %}{% set _ = kinds.append(h.source_type) %}{% endif %}{% endfor %}{% endfor %}
+{% set household = owner_values.values()|sum %}
+<div class="table-wrap ledger">
+  <table>
+    <thead>
+      <tr>
+        <th>Symbol</th>
+        <th>Bought</th>
+        <th>Platform</th>
+        <th class="r">Shares</th>
+        <th class="r">Buy or grant price</th>
+        {% if kinds|length > 1 %}<th>Type</th>{% endif %}
+        <th class="r">Value today</th>
+        <th class="r">Gain or loss</th>
+        <th class="r">After tax</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for owner in owner_order %}
+        {% set holdings_for_owner = grouped_holdings.get(owner, []) %}
+        {% if holdings_for_owner %}
+        {{ ledger.owner_row(owner, sym ~ '{:,.0f}'.format(owner_values[owner]), owner_values[owner], household, 9 if kinds|length > 1 else 8,
+                            holdings_for_owner|length ~ (' holding' if holdings_for_owner|length == 1 else ' holdings')) }}
+        {% for h in holdings_for_owner %}
+        {% set current_val, pl = holding_values.get(h.asset_id, (None, None)) %}
+        {% set post_tax_val = holding_post_tax.get(h.asset_id) %}
+        {% set kind = {'stock': 'Stock', 'etf': 'ETF'}.get(h.source_type, 'RSU') %}
+        <tr class="row">
+          <td class="m-name"><a href="{{ url_for('investments.edit', asset_id=h.asset_id) }}" data-panel>{{ h.symbol }}</a></td>
+          <td>{{ h.date.strftime('%d %b %Y') }}</td>
+          <td>{{ h.platform }}</td>
+          <td class="r">{{ h.shares }}</td>
+          <td class="r">{{ h.currency|currency_symbol }}{{ '{:,.2f}'.format(h.price) }}</td>
+          {% if kinds|length > 1 %}<td>{{ kind }}</td>{% endif %}
+          <td class="r m-amt">{% if current_val is not none %}{{ sym }}{{ '{:,.0f}'.format(current_val) }}{% else %}<span class="na">—</span>{% endif %}</td>
+          <td class="r">{% if pl is not none %}{{ signed(pl) }}{% else %}<span class="na">—</span>{% endif %}</td>
+          <td class="r">{% if post_tax_val is not none %}{{ sym }}{{ '{:,.0f}'.format(post_tax_val) }}{% else %}<span class="na">—</span>{% endif %}</td>
+          <td class="m-sub">{{ h.shares }} {{ kind }} · {{ h.platform }} · {{ h.date.strftime('%d %b %Y') }}{% if pl is not none %} · {{ signed(pl) }}{% endif %}</td>
+        </tr>
+        {% endfor %}
+        {% endif %}
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{{ ledger.household_total(sym ~ '{:,.0f}'.format(household)) }}
+
+{% else %}
+<div class="empty-state">
+  <div class="empty-state-title">No Investments Yet</div>
+  <div class="empty-state-message">Start building your portfolio by adding your first investment.</div>
+  <a href="{{ url_for('investments.add') }}" class="btn btn-primary empty-state-cta" data-panel>Add your first investment</a>
+</div>
+{% endif %}
+</div>
+{% include "_panel.html" %}
+{% endblock %}

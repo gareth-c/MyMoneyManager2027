@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — MyMoneyManager{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="page-title">{{ title }}</div>
+    <div class="page-sub">Stocks &amp; ETFs</div>
+  </div>
+  <a href="{{ url_for('investments.stocks') }}" class="btn btn-secondary">← Back to Stocks</a>
+</div>
+
+<div class="form-wrap">
+  {% if asset is defined and asset is not none %}
+  <a class="view-link" href="{{ url_for('investments.view', asset_id=asset.id) }}">View details and price history</a>
+  {% endif %}
+  <form method="post" action="{{ action }}">
+    {{ csrf_field() }}
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="description">Description</label>
+        <input class="form-control" id="description" name="description" type="text"
+               placeholder="e.g. Apple" value="{{ form.get('description', '') }}" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="symbol">Ticker symbol</label>
+        <input class="form-control form-control-uppercase" id="symbol" name="symbol" type="text"
+               placeholder="e.g. AAPL" value="{{ form.get('symbol', '') }}" required>
+      </div>
+    </div>
+
+    <div class="form-row-3">
+      <div class="form-group">
+        <label class="form-label" for="exchange">Exchange</label>
+        <select class="form-control" id="exchange" name="exchange" required>
+          {% for ex in exchanges %}
+            <option value="{{ ex }}" {{ 'selected' if form.get('exchange') == ex }}>{{ ex }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="currency">Currency</label>
+        <select class="form-control" id="currency" name="currency" required>
+          {% for ccy in currencies %}
+            <option value="{{ ccy }}" {{ 'selected' if form.get('currency') == ccy }}>{{ ccy }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="asset_type">Type</label>
+        <select class="form-control" id="asset_type" name="asset_type" required>
+          {% for code, label in types.items() %}
+            <option value="{{ code }}" {{ 'selected' if form.get('asset_type') == code }}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="platform">Platform or broker</label>
+        <input class="form-control" id="platform" name="platform" type="text"
+               placeholder="e.g. Fidelity" value="{{ form.get('platform', '') }}" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="owner">Owner</label>
+        <select class="form-control" id="owner" name="owner" required>
+          {% for owner in owners %}
+            <option value="{{ owner }}" {{ 'selected' if form.get('owner') == owner }}>{{ owner }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row-3">
+      <div class="form-group">
+        <label class="form-label" for="date">Purchase date</label>
+        <input class="form-control" id="date" name="date" type="date"
+               value="{{ form.get('date', '') }}" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="shares">Shares</label>
+        <input class="form-control" id="shares" name="shares" type="number"
+               step="any" min="0.0001" placeholder="0.00"
+               value="{{ form.get('shares', '') }}" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="purchase_price">Purchase price</label>
+        <input class="form-control" id="purchase_price" name="purchase_price" type="number"
+               step="any" min="0" placeholder="0.00"
+               value="{{ form.get('purchase_price', '') }}" required>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="isin">ISIN <span style="font-weight:400; color:var(--muted)">(optional — used by Portfolio Analyser for ETF country/sector data)</span></label>
+        <input class="form-control form-control-uppercase" id="isin" name="isin" type="text"
+               placeholder="e.g. IE00B3RBWM25" value="{{ form.get('isin', '') }}" maxlength="12">
+      </div>
+    </div>
+
+    <div class="form-actions" style="display: flex; justify-content: space-between; align-items: center;">
+      <div style="display: flex; gap: 12px;">
+        <button type="submit" class="btn btn-primary">Save investment</button>
+        <a href="{{ url_for('investments.stocks') }}" class="btn btn-secondary">Cancel</a>
+      </div>
+      {% if asset is defined and asset is not none %}
+      <button type="submit" form="delete-investment" class="btn btn-danger" onclick="return confirm('Delete this investment lot?')">Delete</button>
+      {% endif %}
+    </div>
+  </form>
+  {% if asset is defined and asset is not none %}
+  <form id="delete-investment" method="post" action="{{ url_for('investments.delete', asset_id=asset.id) }}" style="display:none;">
+    {{ csrf_field() }}
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}{% if pension %}Edit{% else %}Add{% endif %} Pension — MyMoneyManager{% endblock %}
+{% block content %}
+{% import "_optional.html" as optional %}
+<div class="page-header">
+  <div>
+    <div class="page-title">{% if pension %}Edit{% else %}Add{% endif %} pension</div>
+    <div class="page-sub">Retirement savings account</div>
+  </div>
+</div>
+
+<div class="form-wrap" style="max-width:800px;">
+  {% if pension is defined and pension is not none %}
+  <a class="view-link" href="{{ url_for('pensions.view', pension_id=pension.id) }}">View details and projection</a>
+  {% endif %}
+  <form method="post">
+    {{ csrf_field() }}
+    <!-- Provider -->
+    <div class="form-group">
+      <label class="form-label">Provider</label>
+      <input
+        type="text"
+        name="provider"
+        class="form-control"
+        value="{{ pension.provider if pension else '' }}"
+        placeholder="e.g., AXA, Vanguard, Company Pension"
+        required
+      />
+      <div class="text-detail-mt">
+        Name of pension provider or company.
+      </div>
+    </div>
+
+    <!-- Owner -->
+    <div class="form-group">
+      <label class="form-label">Owner</label>
+      <select name="owner" class="form-control" required>
+        <option value="">Select owner...</option>
+        {% for owner in owners %}
+          <option value="{{ owner }}" {% if pension and pension.owner == owner %}selected{% endif %}>
+            {{ owner }}
+          </option>
+        {% endfor %}
+      </select>
+      <div class="text-detail-mt">
+        Individual who owns this pension.
+      </div>
+    </div>
+
+    <!-- Pot Value -->
+    <div class="form-group">
+      <label class="form-label">Current pot value</label>
+      <input
+        type="number"
+        name="pot_value"
+        class="form-control"
+        value="{{ pension.pot_value if pension else '' }}"
+        placeholder="50000.00"
+        step="0.01"
+        min="0"
+        required
+      />
+      <div class="text-detail-mt">
+        Current market value of pension savings.
+      </div>
+    </div>
+
+    <!-- Currency -->
+    <div class="form-group">
+      <label class="form-label">Currency</label>
+      <select name="currency" class="form-control" required>
+        <option value="EUR" {% if pension and pension.currency == 'EUR' %}selected{% endif %}>EUR (€)</option>
+        <option value="USD" {% if pension and pension.currency == 'USD' %}selected{% endif %}>USD ($)</option>
+        <option value="GBP" {% if pension and pension.currency == 'GBP' %}selected{% endif %}>GBP (£)</option>
+      </select>
+    </div>
+
+    <!-- Start Date -->
+    <div class="form-group">
+      <label class="form-label">Start date</label>
+      <input
+        type="date"
+        name="start_date"
+        class="form-control"
+        value="{{ pension.start_date if pension else '' }}"
+        required
+      />
+      <div class="text-detail-mt">
+        When the pension was opened.
+      </div>
+    </div>
+
+    <!-- Annual Contribution -->
+    <div class="form-group">
+      <label class="form-label">Annual contribution</label>
+      <input
+        type="number"
+        name="annual_contribution"
+        class="form-control"
+        value="{{ pension.annual_contribution if pension else '' }}"
+        placeholder="5000.00"
+        step="0.01"
+        min="0"
+      />
+      <div class="text-detail-mt">
+        Annual contribution amount (including employer contributions).
+      </div>
+    </div>
+
+    <!-- Notes -->
+    <div class="form-group">
+      <label class="form-label">Notes</label>
+      <textarea
+        name="notes"
+        class="form-control"
+        placeholder="e.g., workplace pension, expected retirement age, etc."
+        style="height:80px;"
+      >{{ pension.notes if pension else '' }}</textarea>
+      <div class="text-detail-mt">
+        Additional details about this pension.
+      </div>
+    </div>
+
+    <!-- Form Actions -->
+    {{ optional.inputs(optional_specs.pension, optional_dump(optional_specs.pension, pension) if pension else {}) }}
+    <div class="form-actions" style="display: flex; justify-content: space-between; align-items: center;">
+      <div style="display: flex; gap: 12px;">
+        <button type="submit" class="btn btn-primary">
+          {% if pension %}Save pension{% else %}Add pension{% endif %}
+        </button>
+        <a href="{{ url_for('pensions.index') }}" class="btn btn-secondary">Cancel</a>
+      </div>
+      {% if pension is defined and pension is not none %}
+      <button type="submit" form="delete-pension" class="btn btn-danger" onclick="return confirm('Delete this pension?')">Delete</button>
+      {% endif %}
+    </div>
+  </form>
+  {% if pension is defined and pension is not none %}
+  <form id="delete-pension" method="post" action="{{ url_for('pensions.delete', pension_id=pension.id) }}" style="display:none;">
+    {{ csrf_field() }}
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

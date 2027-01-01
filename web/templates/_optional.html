@@ -1,0 +1,21 @@
+{# Inputs for a record's optional details (see mymoney/optional_fields.py). #}
+{% macro inputs(fields, values, legend='Optional details') %}
+<fieldset class="optional-fields">
+  <legend class="form-label">{{ legend }}</legend>
+  {% for field in fields %}
+  <div class="form-group">
+    <label class="form-label" for="opt-{{ field.attr }}">{{ field.label }}</label>
+    {% if field.kind == 'choice' %}
+    <select class="form-control" id="opt-{{ field.attr }}" name="{{ field.attr }}">
+      <option value="">Not recorded</option>
+      {% for option in field.options %}<option {{ 'selected' if values.get(field.attr) == option }}>{{ option }}</option>{% endfor %}
+    </select>
+    {% else %}
+    <input class="form-control" maxlength="200" id="opt-{{ field.attr }}" name="{{ field.attr }}" autocomplete="off"
+           {% if field.kind != 'text' %}type="number" step="0.01" min="0"{% if field.kind == 'percent' %} max="100"{% endif %}{% endif %}
+           value="{{ values.get(field.attr, '') }}">
+    {% endif %}
+  </div>
+  {% endfor %}
+</fieldset>
+{% endmacro %}

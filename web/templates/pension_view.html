@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% import "_detail.html" as detail %}
+{% block title %}{{ pension.provider }} — MyMoneyManager{% endblock %}
+{% block content %}
+{% set sym = base_ccy|currency_symbol %}
+{% set projected = retirement_date and years_to_retire is not none %}
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+  <a href="{{ url_for('pensions.index') }}">Pensions</a>
+  <span class="breadcrumb-sep">›</span><span>{{ pension.provider }}</span>
+</nav>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{{ pension.provider }}</h1>
+    <div class="page-sub">{{ pension.owner }}’s pension</div>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('pensions.edit', pension_id=pension.id) }}" class="btn btn-primary">Edit</a>
+  </div>
+</div>
+
+<div class="figures">
+  {{ detail.figure('Pot today', sym ~ '{:,.0f}'.format(converted_pot_value)) }}
+  {% if projected %}
+    {{ detail.figure('At retirement', sym ~ '{:,.0f}'.format(projected_final), 'Assumes 5% growth a year') }}
+    {{ detail.figure('Growth on top of contributions', sym ~ '{:,.0f}'.format(growth_amount)) }}
+  {% endif %}
+</div>
+
+<dl class="facts">
+  <div><dt>Started</dt><dd>{{ pension.start_date.strftime('%d %b %Y') }}</dd></div>
+  <div><dt>Paid in each year</dt><dd>{{ sym }}{{ '{:,.0f}'.format(converted_annual_contribution) }}</dd></div>
+  <div><dt>Retirement date</dt><dd>{{ retirement_date.strftime('%d %b %Y') if retirement_date else 'Not set' }}</dd></div>
+  {% if projected %}<div><dt>Years to go</dt><dd>{{ years_to_retire }}</dd></div>{% endif %}
+  {% if pension.notes %}<div><dt>Notes</dt><dd>{{ pension.notes }}</dd></div>{% endif %}
+</dl>
+
+{% if not retirement_date %}
+  <p class="page-sub">Add a retirement date for {{ pension.owner }} in Settings to see a projection.</p>
+{% elif projected and year_breakdown %}
+  {{ detail.line_chart('Projected pot', year_breakdown|map(attribute='pot_value')|list, 'Today', retirement_date.strftime('%Y'), sym) }}
+  <section class="detail-block">
+    <h2>Year by year</h2>
+    <div class="table-wrap ledger-plain">
+      <table>
+        <thead><tr><th>Year</th><th class="r">Paid in so far</th><th class="r">Pot value</th><th class="r">Growth</th></tr></thead>
+        <tbody>
+          {% for row in year_breakdown %}
+          <tr>
+            <td>{{ row.year }}</td>
+            <td class="r">{{ sym }}{{ '{:,.0f}'.format(row.contributions) }}</td>
+            <td class="r">{{ sym }}{{ '{:,.0f}'.format(row.pot_value) }}</td>
+            <td class="r">{{ sym }}{{ '{:,.0f}'.format(row.growth) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

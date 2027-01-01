@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — MyMoneyManager{% endblock %}
+{% block content %}
+{% set sym = base_ccy|currency_symbol %}
+{% set colors = {'Stocks':'#1d5fc4','ETFs':'#b83c94','Cash':'#0f8a5f','Property':'#b45309','Pensions':'#6d3fc0','Granted RSUs':'#c23b3b'} %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Dashboard</h1>
+    <div class="page-sub">{{ selected_owner ~ '’s portfolio' if selected_owner else 'Everyone’s portfolio' }}</div>
+  </div>
+</div>
+
+{% import "_missing.html" as details %}
+{{ details.warning(missing) }}
+
+{% if financial_health %}
+{% set series = networth_timeseries.series.get(selected_owner) or networth_timeseries.series.get('All') or [] %}
+<section class="dash-card">
+  <div class="hero-head">
+    <div>
+      <div class="figure-label">Net worth, {{ selected_owner or 'household' }}</div>
+      <div class="hero-value">{{ sym }}{{ '{:,.0f}'.format(financial_health.total_net_worth) }}</div>
+      <div class="figure-note">
+        {% if series|length > 1 %}
+          {% set change = series[-1].value - series[0].value %}
+          <span class="{{ 'gain' if change >= 0 else 'loss' }}">{{ '+' if change >= 0 else '−' }}{{ sym }}{{ '{:,.0f}'.format(change|abs) }}</span>
+          over {{ series|length }} days ·
+        {% endif %}
+        {% if cache_timestamp %}<span style="white-space:nowrap">updated {{ cache_timestamp[:16]|replace('T', ' ') }}</span>{% endif %}
+      </div>
+    </div>
+    {% if series|length > 14 %}
+    <div class="ranges" role="group" aria-label="Chart period">
+      <button type="button" data-for="networth-chart" data-range="14" aria-pressed="false">2 weeks</button>
+      {% if series|length > 30 %}<button type="button" data-for="networth-chart" data-range="30" aria-pressed="false">30 days</button>{% endif %}
+      <button type="button" data-for="networth-chart" data-range="{{ series|length }}" aria-pressed="true">All</button>
+    </div>
+    {% endif %}
+  </div>
+  {% if series|length > 1 %}
+  <div class="mm-chart" id="networth-chart" tabindex="0" role="img" aria-label="Net worth over the last {{ series|length }} days"
+       data-chart='{{ {"x": series|map(attribute="date")|list, "y": series|map(attribute="value")|list, "symbol": sym}|tojson }}'></div>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if selected_owner and net_worth_data.get(selected_owner) %}
+{% set own = net_worth_data[selected_owner] %}
+<div class="figures">
+  {% for label, key in [('Investments','investments'), ('Cash and savings','cash'), ('Property','property'), ('Pensions','pensions'), ('Vested RSUs','granted_rsus')] %}
+  <div class="figure">
+    <div class="figure-label">{{ label }}</div>
+    <div class="figure-value">{{ sym }}{{ '{:,.0f}'.format(own.get(key, 0)) }}</div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if breakdown and breakdown.total > 0 %}
+<section class="dash-card">
+  <h2>What it’s made of</h2>
+  <div class="split" role="img" aria-label="Share of net worth by type">
+    {% for kind, color in colors.items() %}{% if breakdown[kind].pct > 0 %}<i style="width:{{ breakdown[kind].pct }}%;background:{{ color }}" title="{{ kind }}: {{ '%.1f'|format(breakdown[kind].pct) }}%"></i>{% endif %}{% endfor %}
+  </div>
+  <table class="mix">
+    <tbody>
+    {% for kind, color in colors.items() %}{% if breakdown[kind].pct > 0 %}
+      <tr>
+        <td><b style="background:{{ color }}"></b>{{ 'Vested RSUs' if kind == 'Granted RSUs' else kind }}</td>
+        <td class="r">{{ sym }}{{ '{:,.0f}'.format(breakdown[kind].value) }}</td>
+        <td class="r text-muted" style="width:72px">{{ '%.1f'|format(breakdown[kind].pct) }}%</td>
+      </tr>
+    {% endif %}{% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+{% if net_worth_data %}
+{% set household = net_worth_data.values()|map(attribute='total')|sum %}
+{% set rows = [('Investments','investments'), ('Cash','cash'), ('Property','property'), ('Pensions','pensions'), ('Vested RSUs','granted_rsus')] %}
+<section class="dash-card">
+  <h2>Net worth by owner</h2>
+  {% set owners = [] %}
+  {% for owner in owner_order %}{% if net_worth_data.get(owner) %}{% set _ = owners.append(owner) %}{% endif %}{% endfor %}
+  <div class="set-scroll">
+    <table>
+      <thead>
+        <tr><th></th>{% for owner in owners %}<th class="r">{{ owner }}</th>{% endfor %}<th class="r">Household</th></tr>
+      </thead>
+      <tbody>
+        {% for label, key in rows %}
+        <tr>
+          <td>{{ label }}</td>
+          {% for owner in owners %}<td class="r">{{ sym }}{{ '{:,.0f}'.format(net_worth_data[owner].get(key, 0)) }}</td>{% endfor %}
+          <td class="r">{{ sym }}{{ '{:,.0f}'.format(net_worth_data.values()|map(attribute=key, default=0)|sum) }}</td>
+        </tr>
+        {% endfor %}
+        <tr class="sum-row">
+          <td>Total</td>
+          {% for owner in owners %}<td class="r">{{ sym }}{{ '{:,.0f}'.format(net_worth_data[owner].total) }}
+            {% if household > 0 %}<div class="figure-note">{{ (net_worth_data[owner].total / household * 100)|round|int }}%</div>{% endif %}</td>{% endfor %}
+          <td class="r">{{ sym }}{{ '{:,.0f}'.format(household) }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+{% if symbol_insights %}
+<section class="dash-card">
+  <h2>Top performing assets</h2>
+  {% set most = symbol_insights|map(attribute='pl_absolute')|max %}
+  <div class="set-scroll">
+    <table>
+      <thead><tr><th>Symbol</th><th class="r">Invested</th><th class="r">Value today</th><th class="r">Gain or loss</th><th class="r">Change</th></tr></thead>
+      <tbody>
+        {% for i in symbol_insights %}
+        {% set tone = 'gain' if i.pl_absolute >= 0 else 'loss' %}
+        {% set sign = '+' if i.pl_absolute >= 0 else '−' %}
+        <tr>
+          <td>{{ i.symbol }}</td>
+          <td class="r">{{ sym }}{{ '{:,.0f}'.format(i.cost_basis) }}</td>
+          <td class="r">{{ sym }}{{ '{:,.0f}'.format(i.current_value) }}</td>
+          <td class="r {{ tone }}">{{ sign }}{{ sym }}{{ '{:,.0f}'.format(i.pl_absolute|abs) }}
+            {% if i.pl_absolute > 0 %}<i class="gain-bar" style="width:{{ (i.pl_absolute / most * 100)|round|int }}%"></i>{% endif %}</td>
+          <td class="r {{ tone }}">{{ '{:+.1f}'.format(i.pl_pct) }}%</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+{% endblock %}

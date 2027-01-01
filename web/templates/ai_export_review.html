@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}AI export review — MyMoneyManager{% endblock %}
+{% block content %}
+{% import "_report.html" as report %}
+{% import "_missing.html" as fixes %}
+{% set sym = base_ccy|currency_symbol %}
+
+{% call report.header('AI export review', 'Your figures as text, ready to paste into your own Claude') %}{% endcall %}
+
+{% if missing %}
+<section class="dash-card missing">
+<details>
+  <summary><b>Missing details for {{ missing|length }} {{ 'entry' if missing|length == 1 else 'entries' }}</b>
+    <span class="cell-note">{{ missing|map(attribute='who')|join(', ') }}. The review is better with these; you can still copy without them.</span></summary>
+  <table class="flat">
+    <tbody>
+      {% for entry in missing %}
+      <tr>
+        <td><b>{{ entry.who }}</b><div class="cell-note">{{ entry['items']|join(', ') }}</div></td>
+        <td class="r">
+          <a class="btn btn-sm btn-secondary" href="{{ fixes.fix_link(entry) }}" aria-label="Add details for {{ entry.who }}">Add</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</details>
+</section>
+{% endif %}
+
+{% call report.summary('Net worth in the export', report.money(sym, totals.net), [
+     ('Liquid', report.money(sym, totals.liquid), ''),
+     ('Lots listed', lot_count, '')]) %}
+<div class="figure-note">The app stores no account numbers, and ones it recognises in names or notes are removed. Check the text before sharing: it includes names, ages and amounts.</div>
+{% for gap in gaps %}<div class="cell-note">{{ gap }}</div>{% endfor %}
+{% endcall %}
+
+{% call report.card('The export') %}
+  <div class="toolbar mb-16">
+    <button type="button" class="btn btn-primary" id="copy-export">Copy</button>
+    <a class="btn btn-secondary" href="{{ url_for('ai_export.download') }}">Download .md</a>
+    <span class="cell-note" id="copy-status" role="status"></span>
+  </div>
+  <textarea class="form-control export-text" id="export-text" rows="18" readonly aria-label="Export text" spellcheck="false">{{ export }}</textarea>
+{% endcall %}
+
+<div id="household"></div>
+{% call report.card('Household details', 'Optional. Blank ones read “not recorded”.') %}
+<form method="post" action="{{ url_for('ai_export.save') }}">
+  {{ csrf_field() }}
+  {% if accounts %}
+  <table class="flat">
+    <thead><tr><th>Owner</th><th>Account</th><th>Wrapper</th></tr></thead>
+    <tbody>
+      {% for account in accounts %}
+      <tr>
+        <td>{{ account.owner }}</td>
+        <td>{{ account.shown }}<input type="hidden" name="account-{{ loop.index0 }}" value="{{ account.key }}"></td>
+        <td><select class="form-control" name="wrapper-{{ loop.index0 }}" aria-label="Wrapper for {{ account.owner }} at {{ account.shown }}">
+          {% for choice in wrapper_choices %}<option {{ 'selected' if choice == account.wrapper }}>{{ choice }}</option>{% endfor %}
+        </select></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  <div class="form-row mt-16">
+    {% for key, label, hint in fields %}
+    <div class="form-group">
+      <label class="form-label" for="f-{{ key }}">{{ label }}</label>
+      <input class="form-control" id="f-{{ key }}" name="{{ key }}" value="{{ profile.fields.get(key, '') }}" placeholder="{{ hint }}" autocomplete="off">
+    </div>
+    {% endfor %}
+  </div>
+  <div class="form-group">
+    <label class="form-label" for="f-liabilities">Liabilities, one per line: name; balance; rate; monthly payment; end date</label>
+    <textarea class="form-control" id="f-liabilities" name="liabilities" rows="3" placeholder="Mortgage; 250000; 3.5%; 1400; 2045-06">{{ profile.liabilities }}</textarea>
+  </div>
+  <button type="submit" class="btn btn-primary">Save details</button>
+</form>
+{% endcall %}
+
+<style>.missing{border-color:var(--warn,#f59e0b);}.missing summary{cursor:pointer;}.missing summary .cell-note{display:block;}.export-text{margin-top:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;white-space:pre;overflow:auto;}</style>
+<script>
+document.getElementById('copy-export').addEventListener('click', function () {
+  var text = document.getElementById('export-text');
+  var status = document.getElementById('copy-status');
+  function done(ok) { status.textContent = ok ? 'Copied' : 'Select the text and copy it yourself'; }
+  function select() {
+    text.focus();
+    text.select();
+    done(document.execCommand('copy'));
+  }
+  /* The clipboard API only exists on https or localhost, not a plain http address on the LAN. */
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text.value).then(function () { done(true); }, select);
+  } else {
+    select();
+  }
+});
+</script>
+{% endblock %}

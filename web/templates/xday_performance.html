@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Recent performance — MyMoneyManager{% endblock %}
+{% block content %}
+{% import "_report.html" as report %}
+{% set sym = base_ccy|currency_symbol %}
+
+{% call report.header('Recent performance', asset_type_label ~ ', ' ~ time_range.start_date ~ ' to ' ~ time_range.end_date) %}
+<form method="get" class="toolbar">
+  <select class="form-control" name="weeks" aria-label="Period" onchange="this.form.submit()">
+    {% for n in [1, 4, 8, 12] %}<option value="{{ n }}" {% if weeks_selected == n %}selected{% endif %}>{{ n }} week{{ 's' if n > 1 }}</option>{% endfor %}
+  </select>
+  <select class="form-control" name="asset_type" aria-label="Type" onchange="this.form.symbol.value='All';this.form.submit()">
+    <option value="S" {% if asset_type == 'S' %}selected{% endif %}>Stocks</option>
+    <option value="E" {% if asset_type == 'E' %}selected{% endif %}>ETFs</option>
+  </select>
+  <select class="form-control" name="symbol" aria-label="Symbol" onchange="this.form.submit()">
+    <option value="All">All symbols</option>
+    {% for s in available_symbols %}<option value="{{ s }}" {% if symbol_selected == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+  </select>
+  {% if owner_selected != 'Everyone' %}<input type="hidden" name="owner" value="{{ owner_selected }}">{% endif %}
+</form>
+{% endcall %}
+
+{% set rows = [] %}
+{% for w in weekly_data %}
+  {% set _ = rows.append({'label': w.week_start ~ ' to ' ~ w.week_end, 'opening': w.opening_balance, 'bought': w.purchases,
+                          'change': w.growth + w.loss, 'closing': w.closing_balance, 'note': []}) %}
+{% endfor %}
+
+{% call report.summary('Value now', report.money(sym, closing_value), [
+     ('Value at start', report.money(sym, opening_value), ''),
+     ('Bought', report.money(sym, purchases), '')]) %}
+<div class="figure-note"><span class="{{ 'gain' if unrealized_gain > 0 else ('loss' if unrealized_gain < 0 else '') }}">{{ report.money(sym, unrealized_gain, true) }} ({{ '{:+.2f}%'.format(total_return_pct) }})</span> from the market over {{ weeks_selected }} week{{ 's' if weeks_selected != 1 }}</div>
+{% if rows %}
+{{ report.chart('Value by week', [weekly_data[0].week_start|string] + weekly_data|map(attribute='week_end')|map('string')|list,
+                [weekly_data[0].opening_balance|float] + weekly_data|map(attribute='closing_balance')|map('float')|list, sym) }}
+{% endif %}
+{% endcall %}
+
+{% if rows %}
+{% call report.card('Week by week') %}{{ report.period_table(rows, sym, 'Week') }}{% endcall %}
+{% else %}
+<p class="na">No data for these filters.</p>
+{% endif %}
+{% endblock %}

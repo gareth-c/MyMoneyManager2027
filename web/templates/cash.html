@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Cash — MyMoneyManager{% endblock %}
+{% block content %}
+{% import "_ledger.html" as ledger %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Cash</h1>
+    <div class="page-sub">{{ total_accounts }} savings and current account{{ 's' if total_accounts != 1 }}</div>
+  </div>
+  <div class="flex-row">
+    <a href="{{ url_for('cash.add') }}{% if request.args.get('owner') %}?owner={{ request.args.get('owner') }}{% endif %}" class="btn btn-primary" data-panel>Add account</a>
+  </div>
+</div>
+
+<div id="list">
+
+{% if selected_owner != "Everyone" and total_accounts > 0 %}
+<div class="metric-cards">
+  <!-- Total Value Card -->
+  <div class="metric-card">
+    <div class="metric-card-label">Total Value</div>
+    <div class="metric-card-value">{{ base_ccy }} {{ '{:,.0f}'.format(metrics.total_value) }}</div>
+  </div>
+
+  <!-- Return % Card -->
+  <div class="metric-card">
+    <div class="metric-card-label">Return %</div>
+    <div class="metric-card-value gain">{{ '{:.2f}'.format(metrics.return_percent) }}%</div>
+    <div class="metric-card-sub">12-month estimate</div>
+  </div>
+
+  <!-- DIRT Tax Value Card -->
+  <div class="metric-card">
+    <div class="metric-card-label">DIRT Tax Value</div>
+    <div class="metric-card-value">{{ base_ccy }} {{ '{:,.0f}'.format(metrics.dirt_tax_value) }}</div>
+    <div class="metric-card-sub">@ {{ dirt_tax_percentage }}% tax rate</div>
+  </div>
+
+  <!-- Highest Return Bank Card -->
+  <div class="metric-card">
+    <div class="metric-card-label">Highest Return</div>
+    <div class="metric-card-value">{{ metrics.highest_return_bank }}</div>
+    <div class="metric-card-sub gain">APR: {{ '{:.2f}'.format(metrics.highest_return_apr) }}%</div>
+  </div>
+</div>
+{% endif %}
+
+{% if missing_rates %}
+<div class="flash flash-error">Totals leave out {{ missing_rates|join(', ') }} accounts: no exchange rate is available.</div>
+{% endif %}
+
+{% if total_accounts > 0 %}
+{% set sym = base_ccy|currency_symbol %}
+{% set household = owner_totals.values()|sum(attribute='balance') %}
+<div class="table-wrap ledger">
+  <table>
+    <thead>
+      <tr>
+        <th>Account</th>
+        <th>Type</th>
+        <th class="r">Balance</th>
+        <th class="r">APR</th>
+        <th class="r">Monthly</th>
+        <th class="r">Annual</th>
+        <th>Matures</th>
+        <th>Updated</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for owner in owner_order %}
+        {% set accounts_for_owner = grouped_accounts.get(owner, []) %}
+        {% if accounts_for_owner %}
+        {{ ledger.owner_row(owner, sym ~ '{:,.0f}'.format(owner_totals[owner].balance), owner_totals[owner].balance, household, 8,
+                            sym ~ '{:,.0f}'.format(owner_totals[owner].annual_interest) ~ ' interest a year') }}
+        {% for acc in accounts_for_owner %}
+        {% set ccy = acc.currency|currency_symbol %}
+        {% set matures = acc.maturity_date.strftime('%d %b %Y') if acc.maturity_date else '' %}
+        <tr class="row">
+          <td class="m-name"><a href="{{ url_for('cash.edit', account_id=acc.id) }}" data-panel>{{ acc.institution }}</a></td>
+          <td>{{ acc.account_type }}</td>
+          <td class="r m-amt">{{ ccy }}{{ '{:,.2f}'.format(acc.balance) }}</td>
+          <td class="r">{{ '{:.2f}'.format(acc.apr) }}%</td>
+          <td class="r">{{ ccy }}{{ '{:,.2f}'.format(acc.monthly_interest) }}</td>
+          <td class="r">{{ ccy }}{{ '{:,.2f}'.format(acc.annual_interest) }}</td>
+          <td>{{ matures or '—' }}</td>
+          <td>{{ acc.date_updated.strftime('%d %b %Y') }}</td>
+          <td class="m-sub">{{ acc.account_type }} · {{ '{:.2f}'.format(acc.apr) }}% APR{% if matures %} · matures {{ matures }}{% endif %}</td>
+        </tr>
+        {% endfor %}
+        {% endif %}
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{{ ledger.household_total(sym ~ '{:,.0f}'.format(household)) }}
+{% else %}
+<div class="empty-state">
+  <div class="empty-state-title">No Cash Accounts Yet</div>
+  <div class="empty-state-message">Track your savings and cash balances across all your accounts.</div>
+  <a href="{{ url_for('cash.add') }}" class="btn btn-primary empty-state-cta" data-panel>Add your first account</a>
+</div>
+{% endif %}
+</div>
+{% include "_panel.html" %}
+{% endblock %}

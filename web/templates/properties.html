@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Properties — MyMoneyManager{% endblock %}
+{% block content %}
+{% import "_ledger.html" as ledger %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Properties</h1>
+    <div class="page-sub">{{ properties|length }} propert{{ 'ies' if properties|length != 1 else 'y' }}</div>
+  </div>
+  <div class="flex-row">
+    <a href="{{ url_for('properties.add') }}{% if request.args.get('owner') %}?owner={{ request.args.get('owner') }}{% endif %}" class="btn btn-primary" data-panel>Add property</a>
+  </div>
+</div>
+
+<div id="list">
+
+{% if missing_rates %}
+<div class="flash flash-error">Totals leave out {{ missing_rates|join(', ') }} properties: no exchange rate is available.</div>
+{% endif %}
+
+{% if properties %}
+{% set sym = base_ccy|currency_symbol %}
+<div class="owner-shares">
+  {% for owner in owner_order if owner in owner_shares %}
+  <div>
+    <span class="own-name">{{ owner }} {{ sym }}{{ '{:,.0f}'.format(owner_shares[owner]) }}</span>
+    {% if household and owner_shares[owner] != household %}
+      {% set pct = (owner_shares[owner] / household * 100)|round|int %}
+      <span class="share"><span class="bar"><i style="width:{{ pct }}%"></i></span>{{ pct }}% of household</span>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+<div class="table-wrap ledger">
+  <table>
+    <thead>
+      <tr>
+        <th>Property</th>
+        <th>Owners</th>
+        <th>Bought</th>
+        <th class="r">Purchase price</th>
+        <th class="r">Value today</th>
+        <th class="r">Gain or loss</th>
+        <th class="r">Growth</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for idx, p in properties %}
+      {% set ccy = p.currency|currency_symbol %}
+      {% set gain = p.gain %}
+      {% set pct = p.gain_pct %}
+      {% set gain_text = ('+' if gain >= 0 else '−') ~ ccy ~ '{:,.0f}'.format(gain|abs) %}
+      <tr class="row">
+        <td class="m-name"><a href="{{ url_for('properties.edit', property_id=p.id) }}" data-panel>{{ p.property_name }}</a></td>
+        <td>{{ p.owners_display }}</td>
+        <td>{{ p.purchase_date.strftime('%d %b %Y') }}</td>
+        <td class="r">{{ ccy }}{{ '{:,.0f}'.format(p.purchase_price) }}</td>
+        <td class="r m-amt">{{ ccy }}{{ '{:,.0f}'.format(p.current_value) }}</td>
+        <td class="r {{ 'gain' if gain >= 0 else 'loss' }}">{{ gain_text }}</td>
+        <td class="r {{ 'gain' if gain >= 0 else 'loss' }}">{% if pct is not none %}{{ '+' if pct >= 0 }}{{ '{:.1f}'.format(pct) }}%{% else %}—{% endif %}</td>
+        <td class="m-sub">{{ p.owners_display }} · {{ gain_text }} since {{ p.purchase_date.strftime('%d %b %Y') }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{{ ledger.household_total(sym ~ '{:,.0f}'.format(total)) }}
+{% else %}
+<div class="empty-state">
+  <div class="empty-state-title">No Properties Yet</div>
+  <div class="empty-state-message">Start tracking your real estate holdings and property values.</div>
+  <a href="{{ url_for('properties.add') }}" class="btn btn-primary empty-state-cta" data-panel>Add your first property</a>
+</div>
+{% endif %}
+</div>
+{% include "_panel.html" %}
+{% endblock %}

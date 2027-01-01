@@ -1,0 +1,21 @@
+{# Shared pieces of the grouped list tables (cash, pensions, future RSUs). #}
+
+{% macro owner_row(owner, total_text, value, household, cols, note='') %}
+<tr class="own">
+  <td colspan="{{ cols }}">
+    <span class="own-name">{{ owner }} {{ total_text }}</span>
+    {% if household and value != household %}
+      {% set pct = (value / household * 100)|round|int %}
+      <span class="share"><span class="bar"><i style="width:{{ pct }}%"></i></span>{{ pct }}% of household</span>
+    {% endif %}
+    {% if note %}<span class="share">{{ note }}</span>{% endif %}
+  </td>
+</tr>
+{% endmacro %}
+
+{% macro household_total(text, note='') %}
+<div class="household">
+  {% if note %}<span>{{ note }}</span>{% endif %}
+  <span>{{ 'Total' if request.args.get('owner') else 'Household' }}</span><b>{{ text }}</b>
+</div>
+{% endmacro %}

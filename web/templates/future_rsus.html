@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Future RSUs — MyMoneyManager{% endblock %}
+{% block content %}
+{% import "_ledger.html" as ledger %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Future RSUs</h1>
+    <div class="page-sub">Share grants that have not vested yet</div>
+  </div>
+  <div class="flex-row">
+    <a href="{{ url_for('future_rsus.add') }}{% if request.args.get('owner') %}?owner={{ request.args.get('owner') }}{% endif %}" class="btn btn-primary" data-panel>Add grant</a>
+  </div>
+</div>
+
+<div id="list">
+
+{% if total_rsus > 0 %}
+{% set sym = base_ccy|currency_symbol %}
+{% set ns = namespace(household=0, gain=0) %}
+{% for rows in grouped_rsus.values() %}
+  {% for idx, rsu in rows %}
+    {% set value, pl = rsu_values.get(idx, (None, None)) %}
+    {% if value is not none %}{% set ns.household = ns.household + value %}{% set ns.gain = ns.gain + pl %}{% endif %}
+  {% endfor %}
+{% endfor %}
+
+<div class="vest">
+  <h2>Vesting timeline</h2>
+  {% for owner in owner_order %}
+    {% for idx, rsu in grouped_rsus.get(owner, [])|sort(attribute='1.vesting_date') %}
+    <div class="vest-row">
+      <div class="vest-label"><b>{{ '{:,.0f}'.format(rsu.shares) }} {{ rsu.symbol }}</b> <span>{{ owner }}</span></div>
+      <div class="vest-track" role="img" aria-label="{{ vesting_progress[rsu.id] }}% of the way to vesting">
+        <i style="width:{{ vesting_progress[rsu.id] }}%"></i>
+      </div>
+      <div class="vest-dates"><span>Granted {{ rsu.grant_date.strftime('%d %b %Y') }}</span><span>Vests {{ rsu.vesting_date.strftime('%d %b %Y') }}</span></div>
+    </div>
+    {% endfor %}
+  {% endfor %}
+</div>
+
+<div class="table-wrap ledger">
+  <table>
+    <thead>
+      <tr>
+        <th>Symbol</th>
+        <th class="r">Shares</th>
+        <th class="r">Grant price</th>
+        <th class="r">Grant value</th>
+        <th class="r">Value today</th>
+        <th class="r">Gain</th>
+        <th>Vests</th>
+        <th>Exchange</th>
+        <th>Platform</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for owner in owner_order %}
+        {% set owner_rsus = grouped_rsus.get(owner, []) %}
+        {% if owner_rsus %}
+        {% set sub = namespace(value=0) %}
+        {% for idx, rsu in owner_rsus %}
+          {% set value = rsu_values.get(idx, (None, None))[0] %}
+          {% if value is not none %}{% set sub.value = sub.value + value %}{% endif %}
+        {% endfor %}
+        {{ ledger.owner_row(owner, sym ~ '{:,.0f}'.format(sub.value), sub.value, ns.household, 9) }}
+        {% for idx, rsu in owner_rsus %}
+        {% set current_val, pl = rsu_values.get(idx, (None, None)) %}
+        {% set ccy = rsu.currency|currency_symbol %}
+        <tr class="row">
+          <td class="m-name"><a href="{{ url_for('future_rsus.edit', rsu_id=rsu.id) }}" data-panel>{{ rsu.symbol }}</a></td>
+          <td class="r">{{ '{:,.0f}'.format(rsu.shares) }}</td>
+          <td class="r">{{ ccy }}{{ '{:,.2f}'.format(rsu.grant_price) }}</td>
+          <td class="r">{{ ccy }}{{ '{:,.0f}'.format(rsu.shares * rsu.grant_price) }}</td>
+          <td class="r m-amt">{% if current_val is not none %}{{ sym }}{{ '{:,.0f}'.format(current_val) }}{% else %}<span class="na">—</span>{% endif %}</td>
+          <td class="r">{% if pl is not none %}<span class="{{ 'gain' if pl >= 0 else 'loss' }}">{{ '+' if pl >= 0 else '−' }}{{ sym }}{{ '{:,.0f}'.format(pl|abs) }}</span>{% else %}<span class="na">—</span>{% endif %}</td>
+          <td>{{ rsu.vesting_date.strftime('%d %b %Y') }}</td>
+          <td>{{ rsu.exchange }}</td>
+          <td>{{ rsu.platform }}</td>
+          <td class="m-sub">{{ '{:,.0f}'.format(rsu.shares) }} shares · vests {{ rsu.vesting_date.strftime('%d %b %Y') }}</td>
+        </tr>
+        {% endfor %}
+        {% endif %}
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{{ ledger.household_total(sym ~ '{:,.0f}'.format(ns.household),
+                          ('+' if ns.gain >= 0 else '−') ~ sym ~ '{:,.0f}'.format(ns.gain|abs) ~ ' gain since grant') }}
+
+  <!-- Symbol Key -->
+  {% set symbols_dict = {} %}
+  {% for owner_rsus in grouped_rsus.values() %}
+    {% for rsu in owner_rsus %}
+      {% if rsu[1].symbol not in symbols_dict %}
+        {% set _ = symbols_dict.update({rsu[1].symbol: rsu[1].description}) %}
+      {% endif %}
+    {% endfor %}
+  {% endfor %}
+
+  {% if symbols_dict %}
+  <!-- Minimal Symbol Reference (Collapsible) -->
+  <div style="margin-top: 32px; padding: 12px; background: var(--bg); border-radius: 8px; font-size: 12px; border: 1px solid var(--border);">
+    <div style="cursor: pointer; font-weight: 600; color: var(--muted); display: flex; align-items: center; gap: 8px;" onclick="document.getElementById('symbol-key').style.display = document.getElementById('symbol-key').style.display === 'none' ? 'grid' : 'none';">
+      <span>▼</span>
+      <span>Symbol Reference</span>
+    </div>
+    <div id="symbol-key" style="display: none; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-top: 12px;">
+      {% for symbol in symbols_dict|sort %}
+        <div style="padding: 6px 8px; background: white; border-radius: 4px; border: 1px solid var(--border);">
+          <div style="font-weight: 600; color: var(--text);">{{ symbol }}</div>
+          <div style="font-size: 11px; color: var(--muted); margin-top: 2px;">{{ symbols_dict[symbol] }}</div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+{% else %}
+<div class="empty-state">
+  <div class="empty-state-title">No Future RSUs Yet</div>
+  <div class="empty-state-message">Track your upcoming RSU grants and vesting milestones.</div>
+  <a href="{{ url_for('future_rsus.add') }}" class="btn btn-primary empty-state-cta" data-panel>Add your first grant</a>
+</div>
+{% endif %}
+</div>
+{% include "_panel.html" %}
+{% endblock %}

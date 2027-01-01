@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MyMoneyManager — Documentation</title>
+    <style>
+        /* The same colours, type and layout as the web app (web/templates/base.html) */
+        :root {
+            --accent: #047857; --bg: #fafafa; --raised: #f4f4f5; --white: #fff;
+            --text: #171717; --muted: #636363; --border: #e8e8e8; --radius: 12px;
+        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-padding-top: 72px; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.6;
+        }
+        .header {
+            position: sticky; top: 0; z-index: 1; height: 56px; padding: 0 24px;
+            display: flex; align-items: center; background: var(--white);
+            border-bottom: 1px solid var(--border); font-size: 16px; font-weight: 600;
+        }
+        .layout { display: flex; align-items: flex-start; }
+        .sidebar {
+            position: sticky; top: 56px; flex: none; width: 192px; height: calc(100vh - 56px);
+            overflow-y: auto; padding: 24px 0; background: var(--white);
+            border-right: 1px solid var(--border);
+        }
+        .sidebar a {
+            display: flex; align-items: center; min-height: 36px; margin: 2px 8px; padding: 0 12px;
+            border-radius: 8px; color: var(--muted); text-decoration: none;
+        }
+        .sidebar a:hover, .sidebar a:focus-visible, .sidebar a.active {
+            background: var(--raised); color: var(--text);
+        }
+        .sidebar a.active { font-weight: 500; box-shadow: inset 2px 0 0 var(--accent); }
+        .page { flex: 1; min-width: 0; max-width: 1008px; margin: 0 auto; padding: 24px; }
+        .page-title { font-size: 28px; line-height: 32px; font-weight: 500; }
+        .page-sub { color: var(--muted); margin: 4px 0 24px; }
+        .section-card {
+            background: var(--white); border: 1px solid var(--border);
+            border-radius: var(--radius); padding: 20px 24px; margin-bottom: 16px;
+        }
+        .section-card-header { margin-bottom: 12px; }
+        h2 { font-size: 16px; font-weight: 500; }
+        h3 { font-size: 14px; font-weight: 600; margin: 24px 0 8px; }
+        p, ul, ol, pre, table { margin-bottom: 12px; }
+        .section-card-body > :last-child, .section-card > :last-child { margin-bottom: 0; }
+        ul, ol { padding-left: 20px; }
+        li { margin-bottom: 4px; }
+        strong { font-weight: 600; }
+        a { color: var(--accent); text-decoration: none; }
+        .page a:hover { text-decoration: underline; }
+        code {
+            background: var(--raised); padding: 2px 6px; border-radius: 4px; font-size: 12px;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+        }
+        pre {
+            background: var(--raised); border: 1px solid var(--border); border-radius: 8px;
+            padding: 12px 16px; overflow-x: auto; line-height: 1.7;
+        }
+        pre code { background: none; padding: 0; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th {
+            color: var(--muted); font-size: 12px; font-weight: 400; text-align: left;
+            padding: 0 12px 8px 0; border-bottom: 1px solid var(--border);
+        }
+        td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--border); vertical-align: top; }
+        tbody tr:last-child td { border-bottom: 0; }
+        figure { margin-bottom: 24px; }
+        figure img { display: block; width: 100%; border: 1px solid var(--border); border-radius: 8px; }
+        figcaption { color: var(--muted); font-size: 12px; margin-top: 8px; }
+        @media (max-width: 768px) {
+            html { scroll-padding-top: 16px; }
+            .header { position: static; padding: 0 16px; }
+            .layout { display: block; }
+            .sidebar {
+                position: static; width: 100%; height: auto; display: flex; flex-wrap: wrap;
+                padding: 8px; border-right: 0; border-bottom: 1px solid var(--border);
+            }
+            .sidebar a { margin: 0; }
+            .page { padding: 16px; }
+            .section-card { padding: 16px; overflow-x: auto; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">MyMoneyManager</div>
+    <div class="layout">
+        <nav class="sidebar" aria-label="Contents">
+            <a href="#what-it-does">What it does</a>
+            <a href="#screenshots">Screenshots</a>
+            <a href="#getting-started">Getting started</a>
+            <a href="#configuration">Configuration</a>
+            <a href="#using-the-app">Using the app</a>
+            <a href="#reports">Reports</a>
+            <a href="#data-and-backups">Data and backups</a>
+            <a href="#scheduled-tasks">Scheduled tasks</a>
+            <a href="#exchange-codes">Exchange codes</a>
+            <a href="#development">Development</a>
+            <a href="#known-limitations">Known limitations</a>
+        </nav>
+        <main class="page">
+        <h1 class="page-title">Documentation</h1>
+        <p class="page-sub">Self-hosted household portfolio tracker</p>
+        <div class="section-card"><div class="section-card-body"><p>A self-hosted portfolio tracker for a household: stocks, ETFs, cash savings, property, pensions and RSU grants. It runs as a Docker container with a web dashboard.</p>
+<p>Release notes are in <a href="../CHANGELOG.md">CHANGELOG.md</a>, and in the app under <strong>What’s new</strong>.</p></div></div>
+        <div class="section-card" id="what-it-does">
+            <div class="section-card-header"><h2>What it does</h2></div>
+            <div class="section-card-body"><ul>
+<li><strong>Investments:</strong> every purchase lot of stocks, ETFs and vested RSUs, with value today, gain or loss and value after tax</li>
+<li><strong>Cash:</strong> balances by institution, with projected interest before and after DIRT</li>
+<li><strong>Property:</strong> purchase price against current value, split equally between joint owners</li>
+<li><strong>Pensions:</strong> pot values and yearly contributions, projected to retirement at 5% a year</li>
+<li><strong>Future RSUs:</strong> unvested grants with a vesting timeline, left out of net worth</li>
+<li><strong>Net worth:</strong> per person and for the household, in EUR, USD or GBP, with 60 days of history</li>
+<li><strong>Works on a phone:</strong> lists become cards and the menu opens from a button</li>
+</ul></div>
+        </div>
+        <div class="section-card" id="screenshots">
+            <div class="section-card-header"><h2>Screenshots</h2></div>
+            <div class="section-card-body"><p>The people, companies and figures in these pictures are made up.</p>
+<figure><img src="screenshots/dashboard.jpg" alt="Dashboard: household net worth, its history and what it is made of"><figcaption>Dashboard: household net worth, its history and what it is made of</figcaption></figure>
+<figure><img src="screenshots/stocks.jpg" alt="Stocks and RSUs: each symbol with its 12-month price, value and gain"><figcaption>Stocks and RSUs: each symbol with its 12-month price, value and gain</figcaption></figure>
+<figure><img src="screenshots/heatmap.jpg" alt="Portfolio heatmap: each person&#x27;s holdings sized by value"><figcaption>Portfolio heatmap: each person's holdings sized by value</figcaption></figure>
+<figure><img src="screenshots/migrate.jpg" alt="Migrate to v3: shown once when version 2 data is found"><figcaption>Migrate to v3: shown once when version 2 data is found</figcaption></figure></div>
+        </div>
+        <div class="section-card" id="getting-started">
+            <div class="section-card-header"><h2>Getting started</h2></div>
+            <div class="section-card-body"><h3 id="option-1-the-published-image">Option 1: the published image</h3>
+<p>Create two folders for your data and settings, and copy <a href="../config/config.yaml.example"><code>config/config.yaml.example</code></a> into the settings folder as <code>config.yaml</code>. Then create <code>docker-compose.yml</code>:</p>
+<pre><code class="language-yaml">services:
+  mymoneymanager:
+    image: ghcr.io/gareth-c/mymoneymanager2027:latest
+    container_name: mymoneymanager
+    ports:
+      - &quot;5051:5051&quot;
+    volumes:
+      - /your/storage/mymoneymanager/data:/app/data
+      - /your/storage/mymoneymanager/config:/app/config
+      - /your/storage/mymoneymanager/reports:/app/reports
+    environment:
+      FLASK_SECRET_KEY: &quot;replace-with-a-long-random-string&quot;
+    restart: unless-stopped
+</code></pre>
+<p>The <code>reports</code> volume keeps saved estate reports when the container is replaced.</p>
+<pre><code class="language-bash">docker compose up -d
+</code></pre>
+<p>Open http://localhost:5051. To update:</p>
+<pre><code class="language-bash">docker compose pull
+</code></pre>
+<pre><code class="language-bash">docker compose up -d
+</code></pre>
+<h3 id="option-2-build-from-source">Option 2: build from source</h3>
+<pre><code class="language-bash">git clone https://github.com/gareth-c/MyMoneyManager2027.git
+</code></pre>
+<pre><code class="language-bash">cd MyMoneyManager2027
+</code></pre>
+<pre><code class="language-bash">cp config/config.yaml.example config/config.yaml
+</code></pre>
+<pre><code class="language-bash">echo &quot;FLASK_SECRET_KEY=$(openssl rand -hex 32)&quot; &gt; .env
+</code></pre>
+<pre><code class="language-bash">docker compose up -d --build
+</code></pre>
+<p>Compose refuses to start without <code>FLASK_SECRET_KEY</code>. Keep <code>.env</code> out of version control.</p>
+<p>To update, run <code>git pull</code> and then <code>docker compose up -d --build</code>.</p>
+<h3 id="upgrading-from-version-2">Upgrading from version 2</h3>
+<p>Version 3 keeps records in a database, <code>data/mymoney.db</code>, instead of CSV files. Take a copy of your data and settings folders, then start version 3. When it finds version 2 data, every page leads to <strong>Migrate to v3</strong> (after sign-in), and scheduled tasks wait.</p>
+<p>Starting the migration copies everything in <code>data/</code> to <code>data/backups/pre_v3_&lt;date&gt;/</code>, imports your records, and checks row counts, every value and the totals per owner. If a row cannot be read, or anything differs, nothing is migrated and the page names the file and line to fix. Older files still gain the ID and ISIN columns version 2 added for itself. Otherwise the CSV files are left as they were, and are no longer used.</p>
+<p>If <code>granted-rsus.csv</code> still holds rows, start a recent version 2 release first so that it moves them.</p>
+<h3 id="going-back-to-version-2">Going back to version 2</h3>
+<ol>
+<li>In version 3, download <strong>Settings → Data → Export</strong>, so changes made since the upgrade are not lost.</li>
+<li>Stop the app, and copy the files in the ZIP's <code>data/</code> folder over those in your data folder.</li>
+<li>Move <code>mymoney.db</code> out of the data folder. Left there, a later upgrade would use it and ignore what you entered in version 2.</li>
+<li>Start the version 2 image.</li>
+</ol>
+<h3 id="later-upgrades">Later upgrades</h3>
+<p>Take a backup first. Changes to the database layout are applied when the app starts.</p></div>
+        </div>
+        <div class="section-card" id="configuration">
+            <div class="section-card-header"><h2>Configuration</h2></div>
+            <div class="section-card-body"><p>Settings live in <code>config/config.yaml</code>, which holds your password hash and must never be committed. Most of them can be changed under <strong>Settings</strong> in the app.</p>
+<pre><code class="language-yaml">authentication:
+  enabled: true              # ask for a password
+  password_hash: null        # set on first visit
+
+backup:
+  time: &quot;02:00&quot;              # daily, UTC
+  max_count: 10              # backups to keep
+
+reporting:
+  base_currency: EUR         # EUR, USD or GBP
+  income_tax_percentage: 52.0
+  capital_gains_tax_percentage: 20.0
+  deemed_disposal_tax_percentage: 38.0
+  dirt_tax_percentage: 33.0  # tax on savings interest
+  inflation_percentage: 2.0  # used by the pension report
+  pension_target_age: 90     # the age a pension should last to
+</code></pre>
+<p>A change to the backup time takes effect after a restart.</p>
+<h3 id="sign-in">Sign-in</h3>
+<p>With <code>authentication.enabled: true</code>, the first visit asks you to set a password. Only its hash is stored. If the app is reachable from outside your network, serve it over HTTPS.</p>
+<h3 id="people">People</h3>
+<p>Add people under <strong>Settings → Users</strong> with a name, date of birth, retirement age and role (Parent or Child). Retirement dates are worked out from these. They are saved in the database. The older <code>owners</code> section of <code>config.yaml</code> is only read when there are no users.</p>
+<p>Each person can also have a tax residence, marginal tax rate, salary, employer, risk tolerance and trading window. All are optional and are used by the AI export review.</p>
+<p>If records belong to someone who is not a user, <strong>Settings → Orphaned owners</strong> appears, where you can import that person or delete their data.</p></div>
+        </div>
+        <div class="section-card" id="using-the-app">
+            <div class="section-card-header"><h2>Using the app</h2></div>
+            <div class="section-card-body"><p>Each section has its own page: Stocks, ETFs, Cash, Properties, Pensions and Future RSUs. Lists show each person's total and share of the household.</p>
+<ul>
+<li><strong>Add</strong> a record with the button at the top of a list. A panel opens beside it.</li>
+<li><strong>Edit or delete</strong> by clicking a row.</li>
+<li><strong>Details</strong> for investments, pensions and RSU grants show charts and projections.</li>
+<li><strong>Vesting:</strong> open a future grant and mark it as vested to move it to your investments.</li>
+<li><strong>Optional details:</strong> pensions can record type, equity, bond and cash split, funds and employer contribution; properties their use, mortgage, rental income and valuation; cash accounts their country, withholding tax and deposit guarantee.</li>
+<li><strong>ISIN:</strong> optional on an investment. For ETFs it lets the Portfolio analyser look up countries and sectors.</li>
+</ul></div>
+        </div>
+        <div class="section-card" id="reports">
+            <div class="section-card-header"><h2>Reports</h2></div>
+            <div class="section-card-body"><table>
+<thead>
+<tr>
+<th>Report</th>
+<th>What it shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dashboard</td>
+<td>Net worth, breakdown by type and by person, top gainers, 60-day history, and a red warning listing missing optional details</td>
+</tr>
+<tr>
+<td>Portfolio heatmap</td>
+<td>Holdings sized by value, filtered by person and type, with or without future RSUs</td>
+</tr>
+<tr>
+<td>6% pension rule</td>
+<td>What 6% a year would pay, how long each pot lasts with inflation, and whether it reaches the target age</td>
+</tr>
+<tr>
+<td>Deemed disposal</td>
+<td>ETF lots by the date Irish deemed disposal tax falls due, 7½ years after purchase</td>
+</tr>
+<tr>
+<td>Financial advisor summary</td>
+<td>Each person's holdings in tables, to share with an advisor</td>
+</tr>
+<tr>
+<td>Recent performance</td>
+<td>Week-by-week market gains over 1, 4, 8 or 12 weeks, with purchases shown separately</td>
+</tr>
+<tr>
+<td>Year-on-year growth</td>
+<td>What was bought and what the market did each year, for the household or one person</td>
+</tr>
+<tr>
+<td>Portfolio analyser</td>
+<td>Sectors, countries and platforms, and symbols held by more than one person</td>
+</tr>
+<tr>
+<td>AI export review</td>
+<td>Your figures as Markdown to paste into an AI assistant, with recognised account numbers removed</td>
+</tr>
+<tr>
+<td>Partner estate report</td>
+<td>A printable list of every account and asset for a partner or next of kin</td>
+</tr>
+</tbody>
+</table>
+<h3 id="ai-export-review">AI export review</h3>
+<p>Builds a Markdown summary of the household to copy or download into an AI assistant. A warning lists missing details with a link to each, and a form on the page takes account wrappers, yearly spend, goals, earmarked cash and other liabilities. A property mortgage counts as a liability in this export, not on the dashboard. Account numbers it recognises are removed, but read the text before sharing it: it includes names, ages and amounts.</p>
+<p>Projections assume 5% growth a year. They are estimates, not financial advice.</p></div>
+        </div>
+        <div class="section-card" id="data-and-backups">
+            <div class="section-card-header"><h2>Data and backups</h2></div>
+            <div class="section-card-body"><p>Everything is stored in files on your own machine.</p>
+<table>
+<thead>
+<tr><th>File</th><th>Holds</th></tr>
+</thead>
+<tbody>
+<tr><td><code>data/mymoney.db</code></td><td>Investment lots, cash accounts, properties, pensions, RSU grants, people and AI export review answers, in an SQLite database</td></tr>
+<tr><td><code>config/config.yaml</code></td><td>Settings and the password hash</td></tr>
+<tr><td><code>data/cache/</code></td><td>Prices, exchange rates and net worth history</td></tr>
+<tr><td><code>data/backups/</code></td><td>Backup ZIP files, and the copy taken before migrating</td></tr>
+</tbody>
+</table>
+<p>Do not copy <code>mymoney.db</code> by itself while the app runs: recent changes may be in the files beside it. Use a backup, which includes them. The database is readable only by the account that runs the app, so under Docker you may need <code>sudo</code> to read it on the host.</p>
+<ul>
+<li><strong>Backups</strong> run daily and can be made on demand under <strong>Settings → Backups</strong>. Each holds a copy of the database, your settings and the caches.</li>
+<li><strong>Export</strong>, under <strong>Settings → Data</strong>, produces your records as CSV files in version 2's layout, to read or edit elsewhere.</li>
+<li><strong>Import</strong>, also under <strong>Settings → Data</strong>, takes a backup, an export or a version 2 ZIP. A backup replaces every record; CSV files replace only the kinds the ZIP contains. Every row is checked first, and nothing changes if any cannot be read. A ZIP holding any other file is refused.</li>
+<li>A backup or export holds <code>config.yaml</code>, including the password hash, and importing it replaces your settings.</li>
+<li>The net worth history lives in <code>data/cache/</code>. To move to another machine, import a backup and tick the option to import cached prices and snapshots.</li>
+</ul></div>
+        </div>
+        <div class="section-card" id="scheduled-tasks">
+            <div class="section-card-header"><h2>Scheduled tasks</h2></div>
+            <div class="section-card-body"><p>Times are UTC. <strong>Settings → Scheduled tasks</strong> shows the last runs and lets you run a task now.</p>
+<table>
+<thead>
+<tr>
+<th>Task</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hourly price update</td>
+<td>Every hour, 07:00 to 22:00</td>
+</tr>
+<tr>
+<td>Monthly price update</td>
+<td>1st of the month, 02:00</td>
+</tr>
+<tr>
+<td>Exchange rate update</td>
+<td>Every 6 hours, from 01:00</td>
+</tr>
+<tr>
+<td>Net worth cache update</td>
+<td>Every 4 hours</td>
+</tr>
+<tr>
+<td>Net worth snapshot</td>
+<td>Daily, 01:00</td>
+</tr>
+<tr>
+<td>Daily net worth recording</td>
+<td>Daily, 23:55</td>
+</tr>
+<tr>
+<td>Automated backup</td>
+<td>Daily, at your backup time</td>
+</tr>
+</tbody>
+</table>
+<p>If a task is more than 12 hours overdue when the app starts, the tasks are run again to catch up.</p></div>
+        </div>
+        <div class="section-card" id="exchange-codes">
+            <div class="section-card-header"><h2>Exchange codes</h2></div>
+            <div class="section-card-body"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Market</th>
+<th>Yahoo suffix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NASDAQ</code>, <code>NYSE</code></td>
+<td>United States</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>LON</code></td>
+<td>London</td>
+<td><code>.L</code></td>
+</tr>
+<tr>
+<td><code>AMS</code></td>
+<td>Amsterdam</td>
+<td><code>.AS</code></td>
+</tr>
+<tr>
+<td><code>EPA</code></td>
+<td>Paris</td>
+<td><code>.PA</code></td>
+</tr>
+<tr>
+<td><code>XETR</code></td>
+<td>Frankfurt</td>
+<td><code>.DE</code></td>
+</tr>
+<tr>
+<td><code>IBIS2</code>, <code>NNDX</code></td>
+<td>Priced from Frankfurt</td>
+<td><code>.DE</code></td>
+</tr>
+</tbody>
+</table>
+<p>Write US share classes with a dot, such as <code>BRK.B</code>. To add a market, edit <code>EXCHANGE_YF_SUFFIX</code> in <code>mymoney/price_fetcher.py</code>.</p></div>
+        </div>
+        <div class="section-card" id="development">
+            <div class="section-card-header"><h2>Development</h2></div>
+            <div class="section-card-body"><pre><code class="language-bash">pip3 install -r requirements-dev.txt bandit
+</code></pre>
+<pre><code class="language-bash">python3 -m pylint mymoney/ web/
+</code></pre>
+<pre><code class="language-bash">python3 -m pytest
+</code></pre>
+<pre><code class="language-bash">bandit -r mymoney/ web/ app.py app_scheduler.py
+</code></pre>
+<p>CI runs on pushes and pull requests to <code>main</code> and <code>develop</code>. The tests must pass and <code>mymoney/</code> and <code>web/</code> must score 10.00/10. A push to <code>main</code> also raises the build number in <code>version.json</code> and publishes the Docker image.</p></div>
+        </div>
+        <div class="section-card" id="known-limitations">
+            <div class="section-card-header"><h2>Known limitations</h2></div>
+            <div class="section-card-body"><ul>
+<li><strong>Unofficial data sources.</strong> Prices, exchange rates and share sectors come from Yahoo Finance, and ETF breakdowns from JustETF. Either can change or stop working without notice.</li>
+<li><strong>US ETFs</strong> may have no JustETF data, and then show as "ETF / Fund" in the Portfolio analyser.</li>
+<li><strong>London prices</strong> may be quoted in pence, so check <code>.L</code> values.</li>
+<li><strong>Missing exchange rates</strong> leave amounts in that currency out of totals.</li>
+<li><strong>One machine.</strong> The database must be on a local disk, not a network share.</li>
+<li><strong>Cash history</strong> is not kept: only the current balance of each account is stored.</li>
+<li><strong>Irish tax rules.</strong> Deemed disposal and DIRT follow Ireland. Set the rates to suit you, and check them yourself.</li>
+</ul></div>
+        </div>
+    </main>
+    </div>
+    <script>
+    // Mark the section being read, as the app marks the current page
+    const links = [...document.querySelectorAll('.sidebar a')];
+    function mark() {
+        let current = links[0];
+        for (const link of links) {
+            const section = document.querySelector(link.getAttribute('href'));
+            if (section && section.getBoundingClientRect().top <= 120) current = link;
+        }
+        links.forEach(link => link.classList.toggle('active', link === current));
+    }
+    addEventListener('scroll', mark, {passive: true});
+    mark();
+    </script>
+</body>
+</html>

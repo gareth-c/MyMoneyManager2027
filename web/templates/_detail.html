@@ -1,0 +1,26 @@
+{# Shared pieces of the detail pages. #}
+
+{% macro figure(label, value, note='', tone='') %}
+<div class="figure">
+  <div class="figure-label">{{ label }}</div>
+  <div class="figure-value {{ tone }}">{{ value }}</div>
+  {% if note %}<div class="figure-note">{{ note }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{# A single line over time, drawn by _chart_js.html. #}
+{% macro line_chart(title, values, first_label, last_label, symbol, labels=none) %}
+{% if values|length > 1 %}
+{% set points = values|map('float')|list %}
+{% if not labels %}
+  {% set labels = [first_label] %}
+  {% for i in range(2, points|length) %}{% set _ = labels.append('Year %d'|format(i)) %}{% endfor %}
+  {% set _ = labels.append(last_label) %}
+{% endif %}
+<section class="detail-block">
+  <h2>{{ title }}</h2>
+  <div class="mm-chart" tabindex="0" role="img" data-chart='{{ {"x": labels, "y": points, "symbol": symbol}|tojson }}'
+       aria-label="{{ title }}, from {{ symbol }}{{ '{:,.0f}'.format(points[0]) }} to {{ symbol }}{{ '{:,.0f}'.format(points[-1]) }}"></div>
+</section>
+{% endif %}
+{% endmacro %}

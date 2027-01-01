@@ -1,0 +1,108 @@
+{# Draws every .mm-chart from its data-chart JSON: {x: [...], y: [...], symbol: "€"}. #}
+<script>
+(function () {
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent) => {
+    const node = document.createElementNS(NS, tag);
+    Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
+    if (parent) parent.appendChild(node);
+    return node;
+  };
+  const full = (s, v) => (v < 0 ? '−' : '') + s + Math.abs(Math.round(v)).toLocaleString('en-GB');
+  const short = (s, v, step) => {
+    const unit = Math.abs(v) >= 1e6 ? [1e6, 'M'] : Math.abs(v) >= 1e3 ? [1e3, 'k'] : [1, ''];
+    const places = Math.max(0, Math.min(3, Math.ceil(-Math.log10(step / unit[0]))));
+    return s + (v / unit[0]).toFixed(places) + unit[1];
+  };
+  // Dates read as "3 Nov", or "Nov 2023" once a series runs past a year
+  const day = (x, long) => /^\d{4}-\d{2}-\d{2}$/.test(x)
+    ? new Date(x + 'T00:00:00').toLocaleDateString('en-GB',
+        long ? { month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' }) : x;
+
+  function niceTicks(low, high) {
+    const raw = (high - low) / 4;
+    const power = Math.pow(10, Math.floor(Math.log10(raw)));
+    const step = [1, 2, 2.5, 5, 10].map(m => m * power).find(s => s >= raw);
+    const ticks = [];
+    for (let v = Math.floor(low / step) * step; v < high + step; v += step) ticks.push(v);
+    return { step, ticks };
+  }
+
+  function draw(box) {
+    const data = JSON.parse(box.dataset.chart);
+    const count = Number(box.dataset.last) || data.y.length;
+    const ys = data.y.slice(-count).map(Number), xs = data.x.slice(-count);
+    if (ys.length < 2) return;
+    const long = new Date(xs[xs.length - 1]) - new Date(xs[0]) > 366 * 864e5;
+    const width = box.clientWidth, height = box.clientHeight;
+    const pad = { top: 8, right: 8, bottom: 24, left: 56 };
+    const w = width - pad.left - pad.right, h = height - pad.top - pad.bottom;
+    let low = Math.min(...ys), high = Math.max(...ys);
+    if (low === high) { low -= Math.abs(low) * 0.01 || 1; high += Math.abs(high) * 0.01 || 1; }
+    const { step, ticks } = niceTicks(low, high);
+    const bottom = ticks[0], top = ticks[ticks.length - 1];
+    const px = i => pad.left + (i / (ys.length - 1)) * w;
+    const py = v => pad.top + h - ((v - bottom) / (top - bottom)) * h;
+
+    box.textContent = '';
+    const svg = el('svg', { width, height, 'aria-hidden': 'true' });
+    box.appendChild(svg);
+    ticks.forEach(v => {
+      el('line', { x1: pad.left, x2: width - pad.right, y1: py(v), y2: py(v), class: 'grid' }, svg);
+      el('text', { x: pad.left - 8, y: py(v), 'text-anchor': 'end', 'dominant-baseline': 'middle' }, svg)
+        .textContent = short(data.symbol, v, step);
+    });
+    // A short series (years) names every point; a long one gets up to six labels
+    const labels = ys.length <= 10 && w / ys.length > 40 ? ys.length : Math.max(2, Math.min(6, Math.floor(w / 90)));
+    for (let n = 0; n < labels; n++) {
+      const i = Math.round((n / (labels - 1)) * (ys.length - 1));
+      el('text', { x: px(i), y: height - 6,
+                   'text-anchor': n === 0 ? 'start' : n === labels - 1 ? 'end' : 'middle' }, svg)
+        .textContent = day(xs[i], long);
+    }
+    const line = ys.map((v, i) => (i ? 'L' : 'M') + px(i) + ',' + py(v)).join('');
+    el('path', { d: line + 'L' + px(ys.length - 1) + ',' + (pad.top + h) + 'L' + pad.left + ',' + (pad.top + h) + 'Z',
+                 class: 'area' }, svg);
+    el('path', { d: line, class: 'line' }, svg);
+    el('circle', { cx: px(ys.length - 1), cy: py(ys[ys.length - 1]), r: 4, class: 'dot' }, svg);
+
+    const rule = el('line', { y1: pad.top, y2: pad.top + h, class: 'rule' }, svg);
+    const marker = el('circle', { r: 4, class: 'dot' }, svg);
+    const tip = document.createElement('div');
+    tip.className = 'mm-tip';
+    box.appendChild(tip);
+    const show = i => {
+      rule.setAttribute('x1', px(i)); rule.setAttribute('x2', px(i));
+      marker.setAttribute('cx', px(i)); marker.setAttribute('cy', py(ys[i]));
+      tip.innerHTML = '';
+      const value = document.createElement('strong');
+      value.textContent = full(data.symbol, ys[i]);
+      tip.append(value, day(xs[i], long));
+      box.classList.add('on');
+      tip.style.left = Math.max(0, Math.min(width - tip.offsetWidth, px(i) - tip.offsetWidth / 2)) + 'px';
+      box.index = i;
+    };
+    box.onpointermove = box.onpointerdown = e => {
+      const at = (e.clientX - box.getBoundingClientRect().left - pad.left) / w;
+      show(Math.max(0, Math.min(ys.length - 1, Math.round(at * (ys.length - 1)))));
+    };
+    box.onpointerleave = box.onblur = () => box.classList.remove('on');
+    box.onkeydown = e => {
+      const move = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+      if (!move) return;
+      e.preventDefault();
+      show(Math.max(0, Math.min(ys.length - 1, (box.index ?? ys.length) + move)));
+    };
+  }
+
+  const charts = document.querySelectorAll('.mm-chart');
+  const watch = new ResizeObserver(entries => entries.forEach(entry => draw(entry.target)));
+  charts.forEach(box => watch.observe(box));
+  document.querySelectorAll('[data-range]').forEach(button => button.addEventListener('click', () => {
+    const box = document.getElementById(button.dataset.for);
+    box.dataset.last = button.dataset.range;
+    button.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === button));
+    draw(box);
+  }));
+})();
+</script>

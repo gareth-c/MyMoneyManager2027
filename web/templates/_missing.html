@@ -1,0 +1,39 @@
+{# The page where one missing-details entry can be filled in. #}
+{% macro fix_link(entry) -%}
+  {%- if entry.kind == 'person' %}{{ url_for('settings.index') }}#users
+  {%- elif entry.kind == 'pension' %}{{ url_for('pensions.edit', pension_id=entry.key) }}
+  {%- elif entry.kind == 'property' %}{{ url_for('properties.edit', property_id=entry.key) }}
+  {%- elif entry.kind == 'cash' %}{{ url_for('cash.edit', account_id=entry.key) }}
+  {%- else %}{{ url_for('ai_export.index') }}#household
+  {%- endif %}
+{%- endmacro %}
+
+{# A one-line red box that opens to list every entry, grouped by type. #}
+{% macro warning(entries) %}
+{% if entries %}
+{% set names = entries|map(attribute='who')|list %}
+<details class="warn-box">
+  <summary>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+    <span class="warn-line"><b>{{ entries|length }} {{ 'item needs' if entries|length == 1 else 'items need' }} details</b> · {{ names[:3]|join(', ') }}{% if names|length > 3 %} and {{ names|length - 3 }} more{% endif %}</span>
+    <span class="warn-more"></span>
+  </summary>
+  <div class="warn-list">
+    {% for kind, title in [('person', 'People'), ('pension', 'Pensions'), ('property', 'Properties'), ('cash', 'Cash accounts'), ('household', 'Household')] %}
+      {% set group = entries|selectattr('kind', 'equalto', kind)|list %}
+      {% if group %}
+      <h3>{{ title }} ({{ group|length }})</h3>
+      <ul>
+        {% for entry in group %}
+        <li>
+          <div><b>{{ entry.who }}</b><span class="cell-note">{{ entry['items']|join(', ') }}</span></div>
+          <a class="btn btn-sm btn-secondary" href="{{ fix_link(entry) }}" aria-label="Fix {{ entry.who }}">Fix</a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    {% endfor %}
+  </div>
+</details>
+{% endif %}
+{% endmacro %}

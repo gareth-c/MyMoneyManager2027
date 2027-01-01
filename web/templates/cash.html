@@ -2,6 +2,7 @@
 {% block title %}Cash — MyMoneyManager{% endblock %}
 {% block content %}
 {% import "_ledger.html" as ledger %}
+{% import "_today.html" as summary %}
 <div class="page-header">
   <div>
     <h1 class="page-title">Cash</h1>
@@ -16,19 +17,13 @@
 
 {% if today.balance > 0 %}
 {% set sym = base_ccy|currency_symbol %}
-<section class="dash-card">
-  <div class="figure-label">Cash today</div>
-  <div class="hero-value">{{ sym }}{{ '{:,.0f}'.format(today.balance) }}</div>
-  <div class="figure-note">
-    <span class="gain">+{{ sym }}{{ '{:,.0f}'.format(today.interest) }}</span> interest a year
-    (<span class="gain">+{{ '{:.1f}'.format(today.rate) }}%</span>)
-    · {{ sym }}{{ '{:,.0f}'.format(today.after_tax) }} after DIRT at {{ '{:g}'.format(dirt_tax_percentage) }}%
-  </div>
-  <div class="compare compare-figures" aria-hidden="true">
-    <span>Today</span><i><b style="width:{{ today.held_share|round(1) }}%"></b></i><span>{{ sym }}{{ '{:,.0f}'.format(today.balance) }}</span>
-    <span>In a year</span><i class="stacked"><b style="width:{{ today.held_share|round(1) }}%"></b><b class="up" style="width:{{ (100 - today.held_share)|round(1) }}%"></b></i><span>{{ sym }}{{ '{:,.0f}'.format(today.in_a_year) }}</span>
-  </div>
-</section>
+{% call summary.box('Cash today', sym, today.balance, [
+     ('Today', today.balance, [(today.balance, '')]),
+     ('In a year', today.in_a_year, [(today.balance, ''), (today.interest, 'up')])]) %}
+  <span class="gain">+{{ sym }}{{ '{:,.0f}'.format(today.interest) }}</span> interest a year
+  (<span class="gain">+{{ '{:.1f}'.format(today.rate) }}%</span>)
+  · {{ sym }}{{ '{:,.0f}'.format(today.after_tax) }} after DIRT at {{ '{:g}'.format(dirt_tax_percentage) }}%
+{% endcall %}
 {% endif %}
 
 {% if best %}

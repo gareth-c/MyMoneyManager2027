@@ -207,8 +207,11 @@
     .compare-figures{grid-template-columns:auto minmax(0,1fr) auto;}
     .compare-figures span:nth-child(3n){text-align:right;font-variant-numeric:tabular-nums;}
     .compare i.stacked{display:flex;}
+    .compare i.stacked b{border-radius:0;}
     .compare i.stacked b:first-child{border-radius:4px 0 0 4px;}
     .compare i.stacked b:last-child{border-radius:0 4px 4px 0;}
+    .compare i.stacked b:only-child{border-radius:4px;}
+    .compare b.soft{background:#86efac;}
     .symbols{list-style:none;}
     .symbols li{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums;}
     .symbols li:last-child{border-bottom:0;}

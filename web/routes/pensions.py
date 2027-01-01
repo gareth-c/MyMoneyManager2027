@@ -89,6 +89,16 @@ def _project_pension_growth(
     return projections
 
 
+def _pensions_today(owner_groups: Dict[str, List[tuple]]) -> Dict[str, Decimal]:
+    """What the shown pots hold now, and a year on with payments and assumed growth."""
+    rows = [converted for group in owner_groups.values() for _, _, converted in group]
+    today = sum((row["pot_value"] for row in rows), Decimal("0"))
+    paid = sum((row["annual_contribution"] for row in rows), Decimal("0"))
+    in_a_year = _project_pension_growth(today, paid, 1)[1]
+    return {"value": today, "paid": paid, "growth": in_a_year - today - paid,
+            "in_a_year": in_a_year}
+
+
 def _compute_year_breakdown(
     pension: Pension,
     projections: List[Decimal],
@@ -201,6 +211,7 @@ def index() -> str:  # pylint: disable=too-many-locals
         "pensions.html",
         owner_groups=ordered_groups,
         owner_summaries=owner_summaries,
+        today=_pensions_today(ordered_groups),
         base_ccy=base_ccy,
         owner_order=all_owners,
         selected_owner=selected_owner,

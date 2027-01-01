@@ -2,6 +2,7 @@
 {% block title %}Pensions — MyMoneyManager{% endblock %}
 {% block content %}
 {% import "_ledger.html" as ledger %}
+{% import "_today.html" as summary %}
 <div class="page-header">
   <div>
     <h1 class="page-title">Pensions</h1>
@@ -17,6 +18,15 @@
 {% if owner_groups %}
 {% set sym = base_ccy|currency_symbol %}
 {% set household = owner_summaries.values()|sum(attribute='total_pot') %}
+{% if today.in_a_year > 0 %}
+{% call summary.box('Pensions today', sym, today.value, [
+     ('Today', today.value, [(today.value, '')]),
+     ('In a year', today.in_a_year, [(today.value, ''), (today.paid, 'up'), (today.growth, 'soft')])]) %}
+  {{ summary.signed(sym, today.in_a_year - today.value) }} in a year{{ summary.percent(today.in_a_year - today.value, today.value) }}
+  · {{ sym }}{{ '{:,.0f}'.format(today.paid) }} paid in, {{ sym }}{{ '{:,.0f}'.format(today.growth) }} growth at an assumed 5%
+{% endcall %}
+{% endif %}
+
 <div class="table-wrap ledger">
   <table>
     <thead>

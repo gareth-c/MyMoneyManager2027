@@ -17,6 +17,7 @@ Release notes are in [CHANGELOG.md](../CHANGELOG.md), and in the app under **Wha
 - [Exchange codes](#exchange-codes)
 - [Development](#development)
 - [Known limitations](#known-limitations)
+- [Licence](#licence)
 
 ## What it does
 
@@ -277,3 +278,9 @@ CI runs on pushes and pull requests to `main` and `develop`. The tests must pass
 - **One machine.** The database must be on a local disk, not a network share.
 - **Cash history** is not kept: only the current balance of each account is stored.
 - **Irish tax rules.** Deemed disposal and DIRT follow Ireland. Set the rates to suit you, and check them yourself.
+
+## Licence
+
+Copyright (C) 2027 gareth-c. MyMoneyManager is free software under the GNU Affero General Public License version 3, and comes with no warranty. See [LICENSE](../LICENSE).
+
+Changes are welcome as pull requests: see [CONTRIBUTING.md](../CONTRIBUTING.md).

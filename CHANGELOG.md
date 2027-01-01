@@ -4,6 +4,9 @@
 
 Summary: Start of version 3, a fresh public repository.
 
+### Added
+- The project is licensed under the AGPL-3.0, with a note on contributing.
+
 ### Security
 - Import accepts only the files that export produces. A crafted ZIP could write elsewhere in the application.
 - Every form now carries a token, so another website cannot submit changes while you are signed in. A page left open too long may ask you to reload it.

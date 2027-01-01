@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pytest
 
+from mymoney.future_rsu_store import FutureRSUStore
+from mymoney.models import FutureRSU
 from mymoney.pension_model import Pension
 from mymoney.pension_store import PensionStore
 from mymoney.property_model import Property
@@ -61,3 +63,20 @@ def test_a_property_worth_less_than_paid_shows_the_loss(client):
 
     assert "−€50,000" in box and "−25.0%" in box and 'class="down" style="width:75.0%"' in box
     assert "after mortgages" not in box
+
+
+def test_unvested_shares_today_against_the_grant(client, monkeypatch):
+    prices = {"ACME": Decimal("120")}
+    monkeypatch.setattr("web.routes.future_rsus._get_latest_price", prices.get)
+    today = date.today()
+    for symbol, shares, vests in (("ACME", "150", 100), ("ACME", "250", 900), ("NONE", "10", 100)):
+        FutureRSUStore().save_rsu(FutureRSU(
+            today - timedelta(days=100), "Made-up shares", symbol, "NYSE", "Example Broker",
+            Decimal(shares), Decimal("100"), today + timedelta(days=vests), "EUR", "Alex"))
+
+    box = _box(client, "/future-rsus", "Unvested today")
+
+    assert "€48,000" in box and "€40,000" in box
+    assert "+€8,000" in box and "+20.0%" in box
+    assert "€18,000 vests in the next 12 months" in box
+    assert "1 grant without a price left out" in box

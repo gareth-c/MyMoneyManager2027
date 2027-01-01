@@ -212,7 +212,7 @@ Everything is stored in files on your own machine.
 | `data/cache/` | Prices, exchange rates and net worth history |
 | `data/backups/` | Backup ZIP files, and the copy taken before migrating |
 
-Do not copy `mymoney.db` by itself while the app runs: recent changes may be in the files beside it. Use a backup, which includes them. The database is readable only by the account that runs the app, so under Docker you may need `sudo` to read it on the host.
+Do not copy `mymoney.db` by itself while the app runs: recent changes may be in the files beside it. Use a backup, which includes them. Files in `data/`, `config/` and `reports/` are readable only by the account that runs the app, so under Docker you may need `sudo` to read them on the host.
 
 - **Backups** run daily and can be made on demand under **Settings → Backups**. Each holds a copy of the database, your settings and the caches.
 - **Export**, under **Settings → Data**, produces your records as CSV files in version 2's layout, to read or edit elsewhere.

@@ -8,6 +8,7 @@ Summary: Start of version 3, a fresh public repository.
 - The project is licensed under the AGPL-3.0, with a note on contributing.
 
 ### Security
+- Files in the data, settings and reports folders are now readable and changeable only by the account that runs the app. Some were open to every user of the host machine. Under Docker you may need `sudo` to read them.
 - Import accepts only the files that export produces. A crafted ZIP could write elsewhere in the application.
 - Every form now carries a token, so another website cannot submit changes while you are signed in. A page left open too long may ask you to reload it.
 - Settings, password and import writes replace each file in one step. While a file was being written, sign-in could appear not to be set up, which left the setup page open. A newly created settings or imported file is readable only by its owner.

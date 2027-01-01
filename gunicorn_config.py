@@ -24,7 +24,7 @@ access_log_format = '%(h)s %(l)s %(u)s %(t)s "%(r)s" %(s)s %(b)s "%(f)s" "%(a)s"
 # Server Mechanics
 daemon = False
 pidfile = None
-umask = 0
+umask = 0o077  # files the app creates are for its own account only
 user = None
 group = None
 tmp_upload_dir = None

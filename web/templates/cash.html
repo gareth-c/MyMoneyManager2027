@@ -14,33 +14,29 @@
 
 <div id="list">
 
-{% if selected_owner != "Everyone" and total_accounts > 0 %}
+{% if today.balance > 0 %}
+{% set sym = base_ccy|currency_symbol %}
+<section class="dash-card">
+  <div class="figure-label">Cash today</div>
+  <div class="hero-value">{{ sym }}{{ '{:,.0f}'.format(today.balance) }}</div>
+  <div class="figure-note">
+    <span class="gain">+{{ sym }}{{ '{:,.0f}'.format(today.interest) }}</span> interest a year
+    (<span class="gain">+{{ '{:.1f}'.format(today.rate) }}%</span>)
+    · {{ sym }}{{ '{:,.0f}'.format(today.after_tax) }} after DIRT at {{ '{:g}'.format(dirt_tax_percentage) }}%
+  </div>
+  <div class="compare compare-figures" aria-hidden="true">
+    <span>Today</span><i><b style="width:{{ today.held_share|round(1) }}%"></b></i><span>{{ sym }}{{ '{:,.0f}'.format(today.balance) }}</span>
+    <span>In a year</span><i class="stacked"><b style="width:{{ today.held_share|round(1) }}%"></b><b class="up" style="width:{{ (100 - today.held_share)|round(1) }}%"></b></i><span>{{ sym }}{{ '{:,.0f}'.format(today.in_a_year) }}</span>
+  </div>
+</section>
+{% endif %}
+
+{% if best %}
 <div class="metric-cards">
-  <!-- Total Value Card -->
-  <div class="metric-card">
-    <div class="metric-card-label">Total Value</div>
-    <div class="metric-card-value">{{ base_ccy }} {{ '{:,.0f}'.format(metrics.total_value) }}</div>
-  </div>
-
-  <!-- Return % Card -->
-  <div class="metric-card">
-    <div class="metric-card-label">Return %</div>
-    <div class="metric-card-value gain">{{ '{:.2f}'.format(metrics.return_percent) }}%</div>
-    <div class="metric-card-sub">12-month estimate</div>
-  </div>
-
-  <!-- DIRT Tax Value Card -->
-  <div class="metric-card">
-    <div class="metric-card-label">DIRT Tax Value</div>
-    <div class="metric-card-value">{{ base_ccy }} {{ '{:,.0f}'.format(metrics.dirt_tax_value) }}</div>
-    <div class="metric-card-sub">@ {{ dirt_tax_percentage }}% tax rate</div>
-  </div>
-
-  <!-- Highest Return Bank Card -->
   <div class="metric-card">
     <div class="metric-card-label">Highest Return</div>
-    <div class="metric-card-value">{{ metrics.highest_return_bank }}</div>
-    <div class="metric-card-sub gain">APR: {{ '{:.2f}'.format(metrics.highest_return_apr) }}%</div>
+    <div class="metric-card-value">{{ best.institution }}</div>
+    <div class="metric-card-sub gain">APR: {{ '{:.2f}'.format(best.apr) }}%</div>
   </div>
 </div>
 {% endif %}

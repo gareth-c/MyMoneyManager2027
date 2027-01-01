@@ -3,7 +3,7 @@
 from dataclasses import replace
 from datetime import date
 from decimal import Decimal, InvalidOperation
-from typing import Dict, List, Mapping, Optional, Tuple, Union
+from typing import Dict, List, Mapping, Optional, Tuple
 
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
@@ -61,41 +61,20 @@ def _group_accounts_by_owner(
     return grouped
 
 
-def _calculate_owner_metrics(
-    accounts: List[CashAccount],
-) -> Dict[str, Union[Decimal, float, str]]:
-    """Calculate metrics for a filtered list of accounts."""
-    metrics: Dict[str, Union[Decimal, float, str]] = {
-        "total_value": Decimal("0"),
-        "return_percent": 0.0,
-        "dirt_tax_value": Decimal("0"),
-        "highest_return_bank": "—",
-        "highest_return_apr": Decimal("0"),
+def _cash_today(owner_totals: Dict[str, Dict[str, Decimal]]) -> Dict[str, Decimal]:
+    """What is held now, and what a year of interest at today's rates would add."""
+    balance = sum((t["balance"] for t in owner_totals.values()), Decimal("0"))
+    interest = sum((t["annual_interest"] for t in owner_totals.values()), Decimal("0"))
+    in_a_year = balance + interest
+    return {
+        "balance": balance,
+        "interest": interest,
+        "after_tax": interest * (1 - Decimal(str(get_dirt_tax_percentage())) / 100),
+        "in_a_year": in_a_year,
+        "rate": interest / balance * 100 if balance else Decimal("0"),
+        # Share of the longer bar taken by what is already held
+        "held_share": balance / in_a_year * 100 if in_a_year else Decimal("0"),
     }
-    if not accounts:
-        return metrics
-
-    total_balance = sum((acc.balance for acc in accounts), Decimal("0"))
-    total_annual_interest = sum(
-        (acc.annual_interest for acc in accounts), Decimal("0")
-    )
-
-    # Find highest APR account
-    highest_acc = max((acc for acc in accounts), key=lambda x: x.apr, default=None)
-    metrics["highest_return_bank"] = highest_acc.institution if highest_acc else "—"
-    metrics["highest_return_apr"] = highest_acc.apr if highest_acc else Decimal("0")
-    metrics["total_value"] = total_balance
-
-    # Calculate return percentage (annual interest / balance * 100)
-    if total_balance > 0:
-        return_pct = float((total_annual_interest / total_balance) * 100)
-        metrics["return_percent"] = return_pct
-
-    # Calculate DIRT tax value
-    dirt_rate = Decimal(str(get_dirt_tax_percentage())) / Decimal("100")
-    metrics["dirt_tax_value"] = total_annual_interest * dirt_rate
-
-    return metrics
 
 
 def _to_base_currency(
@@ -148,18 +127,9 @@ def index() -> str:  # pylint: disable=too-many-locals
             "annual_interest": total_annual,
         }
 
-    # Calculate metrics for selected owner view
-    metrics = (
-        _calculate_owner_metrics(_to_base_currency(accounts, base_ccy)[0])
-        if selected_owner != "Everyone"
-        else {
-            "total_value": Decimal("0"),
-            "return_percent": 0.0,
-            "dirt_tax_value": Decimal("0"),
-            "highest_return_bank": "—",
-            "highest_return_apr": Decimal("0"),
-        }
-    )
+    best = None
+    if selected_owner != "Everyone":
+        best = max(accounts, key=lambda acc: acc.apr, default=None)
 
     # Include all owners (configured + dynamic from imported data)
     all_owners = sorted(set(owner_order) | set(grouped.keys()))
@@ -172,7 +142,8 @@ def index() -> str:  # pylint: disable=too-many-locals
         selected_owner=selected_owner,
         total_accounts=len(accounts),
         base_ccy=base_ccy,
-        metrics=metrics,
+        today=_cash_today(owner_totals),
+        best=best,
         missing_rates=missing_rates,
         dirt_tax_percentage=get_dirt_tax_percentage(),
     )

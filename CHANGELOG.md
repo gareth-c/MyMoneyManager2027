@@ -5,6 +5,7 @@
 Summary: Start of version 3, a fresh public repository.
 
 ### Added
+- The cash page shows cash today and what a year of interest would add, for everyone or one person. It replaces the total, return and tax cards.
 - The project is licensed under the AGPL-3.0, with a note on contributing.
 
 ### Security

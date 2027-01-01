@@ -290,7 +290,7 @@ reporting:
 <tr><td><code>data/backups/</code></td><td>Backup ZIP files, and the copy taken before migrating</td></tr>
 </tbody>
 </table>
-<p>Do not copy <code>mymoney.db</code> by itself while the app runs: recent changes may be in the files beside it. Use a backup, which includes them. The database is readable only by the account that runs the app, so under Docker you may need <code>sudo</code> to read it on the host.</p>
+<p>Do not copy <code>mymoney.db</code> by itself while the app runs: recent changes may be in the files beside it. Use a backup, which includes them. Files in <code>data/</code>, <code>config/</code> and <code>reports/</code> are readable only by the account that runs the app, so under Docker you may need <code>sudo</code> to read them on the host.</p>
 <ul>
 <li><strong>Backups</strong> run daily and can be made on demand under <strong>Settings → Backups</strong>. Each holds a copy of the database, your settings and the caches.</li>
 <li><strong>Export</strong>, under <strong>Settings → Data</strong>, produces your records as CSV files in version 2's layout, to read or edit elsewhere.</li>

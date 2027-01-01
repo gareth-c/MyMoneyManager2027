@@ -171,7 +171,7 @@ If records belong to someone who is not a user, **Settings → Orphaned owners**
 
 ## Using the app
 
-Each section has its own page: Stocks, ETFs, Cash, Properties, Pensions and Future RSUs. Lists show each person's total and share of the household.
+Each section has its own page: Stocks, ETFs, Cash, Properties, Pensions and Future RSUs. Lists show each person's total and share of the household. The Cash, Properties, Pensions and Future RSU pages open with today's total and what has changed or will: a year of interest, the gain since purchase or grant, and a year of pension payments and growth.
 
 - **Add** a record with the button at the top of a list. A panel opens beside it.
 - **Edit or delete** by clicking a row.

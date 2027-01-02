@@ -1,5 +1,12 @@
 # Changelog
 
+## 2027-01-02
+
+Summary: The app has its own icon.
+
+### Added
+- A green Euro icon in the browser tab and bookmarks.
+
 ## 2027-01-01
 
 Summary: Start of version 3, a fresh public repository.
